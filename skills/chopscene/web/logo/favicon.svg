@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-labelledby="title">
+  <title id="title">ChopScene icon</title>
+<defs><linearGradient id="amber" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="256" y2="256"><stop offset="0" stop-color="#FFC15A"/><stop offset=".55" stop-color="#F5A524"/><stop offset="1" stop-color="#EA7B1C"/></linearGradient></defs>
+<rect width="256" height="256" rx="52" fill="url(#amber)"/>
+  <path fill="#1B1205" fill-rule="evenodd" d="M 82.15 45.2 A 10.58 10.58 0 0 1 97.12 45.2 L 181.95 130.03 A 7.06 7.06 0 0 1 181.95 140 L 113.34 208.6 A 7.06 7.06 0 0 1 103.37 208.6 L 18.54 123.79 A 10.58 10.58 0 0 1 18.54 108.82 Z M 76.12 98.05 A 4.41 4.41 0 0 1 82.74 94.23 L 130.53 121.84 A 4.41 4.41 0 0 1 130.53 129.48 L 82.74 157.08 A 4.41 4.41 0 0 1 76.12 153.26 Z"/>
+  <path fill="#1B1205" fill-rule="evenodd" d="M 191.92 147.49 A 5.29 5.29 0 0 1 199.41 147.49 L 232.46 180.54 A 18.52 18.52 0 0 1 232.46 206.73 L 229.97 209.23 A 18.52 18.52 0 0 1 203.77 209.23 L 170.71 176.18 A 5.29 5.29 0 0 1 170.71 168.69 Z"/>
+</svg>

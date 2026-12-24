@@ -22,7 +22,6 @@ function h(tag, attrs = {}, ...kids) {
 }
 
 const ICON = {
-  scissors: '<svg viewBox="0 0 32 32" fill="none" stroke="#1b1205" stroke-width="2.6" stroke-linecap="round"><circle cx="9.5" cy="24" r="3.6"/><circle cx="22.5" cy="24" r="3.6"/><path d="M11.8 21 21.5 6.5M20.2 21 10.5 6.5"/></svg>',
   upload: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4m0 0-4 4m4-4 4 4M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>',
   x: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>',
   panelL: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4.5" width="17" height="15" rx="3"/><path d="M9.5 4.5v15"/></svg>',
@@ -146,8 +145,8 @@ function renderRail() {
   $('#rail').replaceChildren(
     h('div', { class: 'brandrow' },
       h('div', { class: 'brand', title: 'New project', onclick: () => go('#/new') },
-        h('div', { class: 'mark', html: ICON.scissors }),
-        h('div', { class: 'lbl' }, h('b', {}, 'ChopScene'), h('small', {}, 'Long video → short clips'))),
+        h('img', { class: 'mark', src: '/static/logo/chopscene-symbol-on-dark.svg', alt: 'ChopScene' }),
+        h('div', { class: 'lbl' }, h('img', { src: '/static/logo/chopscene-horizontal-on-dark.svg', alt: 'ChopScene' }), h('small', {}, 'Long video → short clips'))),
       h('button', { class: 'rail-toggle', title: collapsed ? 'Expand sidebar' : 'Collapse sidebar', 'aria-label': collapsed ? 'Expand sidebar' : 'Collapse sidebar',
         'aria-expanded': String(!collapsed), onclick: toggleRail, html: ICON.panelL })),
     h('button', { class: 'btn primary block newbtn', title: 'New project', onclick: () => go('#/new'), html: ICON.plus + '<span class="lbl">New project</span>' }),
