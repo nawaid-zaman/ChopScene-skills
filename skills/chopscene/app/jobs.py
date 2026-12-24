@@ -21,7 +21,7 @@ import uuid
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from . import brain, brand, cancel, config, desk, download, estimate, render, tracking, transcribe, upscale
+from . import brain, brand, cancel, config, desk, download, estimate, post, render, tracking, transcribe, upscale
 from .ffutil import NO_SOUND, probe
 from .resources import governor
 
@@ -177,6 +177,8 @@ def load_all() -> None:
                 if c.get("status") in ("queued", "rendering"):
                     c["status"] = "error"
                     c["error"] = "Interrupted. Re-render this clip."
+                if (c.get("post") or {}).get("status") == "writing":
+                    c["post"] = {"status": "ready", "text": c["post"]["text"]}
             _jobs[job["id"]] = job
             if job["status"] == "review" and job["origin"] == "chat":
                 desk.tell("review", job["id"], _review_text(job))
@@ -1199,6 +1201,62 @@ def regenerate_title(jid: str, cid: str) -> None:
     cancel.clear_clip(jid, cid)
     _set_clip(jid, cid, status="queued", message="Waiting", error=None)
     _submit(jid, task)
+
+
+def subtitles(jid: str, cid: str) -> str:
+    clip = _clip(get(jid), cid)
+    return render.srt(_clip_words(jid, clip), clip["start"], clip["end"])
+
+
+def write_post(jid: str, cid: str) -> None:
+    """Have the AI write the caption and hashtags for posting a clip. The video itself does not change, so this has its own
+    thread and never waits for a render."""
+    job = get(jid)
+    clip, opts = _clip(job, cid), job["options"]
+    said = _clip_text(_clip_words(jid, clip), clip["start"], clip["end"])
+    if not said.strip():
+        raise ValueError("Nothing is said in this clip, so there is nothing to write about.")
+    started = time.time_ns()
+    old = clip.get("post") or {}
+
+    def begin(j):
+        c = _clip(j, cid)
+        if (c.get("post") or {}).get("status") == "writing":
+            raise ValueError("The post text is already being written.")
+        c["post"] = {"status": "writing", "text": old.get("text", ""), "id": started}
+
+    def wanted() -> bool:
+        """Is the clip still there and waiting for this text?"""
+        try:
+            return (_clip(get(jid), cid).get("post") or {}).get("id") == started
+        except KeyError:
+            return False
+
+    def work() -> None:
+        try:
+            text = desk.ask("post", jid, brain.post_question(said, clip["title"], opts.get("video_note", "")),
+                            brain.read_post, mock=lambda: {"caption": " ".join(said.split()[:12]), "hashtags": ["#test", "#clip"]},
+                            give_up=60.0, wanted=wanted)
+            if text is None:
+                raise RuntimeError("Claude is not connected. Go to Claude Code, say \u201ccontinue chopping\u201d and try again.")
+            result = {"status": "ready", "text": text}
+        except Exception as exc:
+            log.warning("post text failed: %s", exc)
+            result = {"status": "error", "text": old.get("text", ""), "error": str(exc)[:400]}
+        if wanted():
+            _set_clip(jid, cid, post=result)
+    mutate(jid, begin)
+    threading.Thread(target=work, name="chopscene-post", daemon=True).start()
+
+
+def save_post(jid: str, cid: str, text: str) -> None:
+    """The person's own version of the post text."""
+    def apply(j):
+        c = _clip(j, cid)
+        if (c.get("post") or {}).get("status") == "writing":
+            raise ValueError("The post text is being written right now.")
+        c["post"] = {"status": "ready", "text": text.strip()[:post.POST_CHARS]}
+    mutate(jid, apply)
 
 
 def resubtitle(jid: str, cid: str, model: str, language: str = "en") -> None:

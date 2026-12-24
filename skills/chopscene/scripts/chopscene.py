@@ -371,7 +371,7 @@ def main() -> int:
     cmd("start", start, ("--open", yes))
     cmd("wait", wait)
     cmd("answer", answer, ("id", {}), ("file", {"nargs": "?"}))
-    cmd("add", add, ("video", {}), ("--design", {"default": "signature"}), ("--length", {"default": "standard"}), ("--speech", {"default": "small"}),
+    cmd("add", add, ("video", {}), ("--design", {"default": "creator"}), ("--length", {"default": "standard"}), ("--speech", {"default": "small"}),
         ("--language", {"default": "auto", "choices": ["auto", "en"]}), ("--type", {"default": "other"}), ("--note", {"default": ""}),
         ("--no-captions", yes), ("--no-title", yes), ("--trailing", yes), ("--test", yes))
     cmd("approve", approve, ("project", {}), ("--keep", {"help": "c1,c3"}), ("--changes", {"help": "a file with JSON, or - for standard input"}))

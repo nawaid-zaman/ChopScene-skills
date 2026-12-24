@@ -13,6 +13,9 @@ You give it a podcast, interview, talk or YouTube link. Claude finds the best mo
 - **Claude checks the result.** It looks at the finished clips and corrects a bad one once.
 - **Six designs**, all in 1080 × 1920 for phones.
 - **Captions** made from the speech, and an optional title on the picture.
+- **Even sound.** Quiet and loud recordings come out at the same level, the one TikTok, Reels and Shorts use.
+- **Text for your post.** Claude writes a caption and hashtags for a finished clip when you ask for it.
+- **Subtitle file** (SRT) for every finished clip.
 - **Follows the speaker**, so the person talking stays in the frame.
 - **Your own logo and trailing video**, if you want them.
 - **A page or the chat.** Use the ChopScene page in your browser, or just talk to Claude.
@@ -61,18 +64,19 @@ You can also say no to the page and do everything in the chat.
 - "Use the Cinema design and make short clips"
 - "Keep 1 and 3, and find something funnier"
 - "Don't ask me before making clips"
+- "Write the post text for clip 2", "Give me the subtitles of clip 1 as a file"
 - "Continue chopping", "Restart ChopScene"
 
 ## Designs
 
 | Design | What it looks like |
 |---|---|
-| **Signature** | Square picture on a dark background, your logo and the title above, captions below |
+| **Creator Pop** (default) | Full screen with big word-by-word captions, no title |
 | **Full Bleed** | The video fills the whole screen, title on top |
 | **Blur Frame** | The whole picture in front of a blurred copy of itself |
 | **Cinema** | Black bars, thin amber lines, elegant captions |
-| **Creator Pop** | Full screen with big word-by-word captions, no title |
 | **Aurora** | The video in a frame on a slowly moving, colourful background |
+| **Signature** | Square picture on a dark background, your logo and the title above, captions below |
 
 You can change the design later, for one clip or for all of them.
 
@@ -91,6 +95,11 @@ You can change the design later, for one clip or for all of them.
 ## Change a finished clip
 
 Click **Edit** on a clip to change its title, start, end or design, switch captions or the title off, move the picture, write the captions again with another speech model, or ask Claude for a new title. **Add a clip** makes one from any part of the video that you choose yourself.
+
+You also find there:
+
+- **Post text**: click **Write post text** and Claude writes a caption and hashtags to paste next to the video when you post it. Change it as you like and click **Copy**. It is not shown in the video.
+- **Download**: the finished clip, the raw cut without any design, or the **subtitles** as an SRT file for YouTube and video editors.
 
 ## Where your clips are
 

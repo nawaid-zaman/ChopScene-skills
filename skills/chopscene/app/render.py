@@ -7,12 +7,13 @@ word-by-word highlight all render consistently.
 from __future__ import annotations
 
 import re
+import textwrap
 import unicodedata
 from pathlib import Path
 from typing import Callable
 
 from . import brand, config, tracking
-from .ffutil import run_ffmpeg
+from .ffutil import even_sound, run_ffmpeg
 
 W, H = 1080, 1920
 
@@ -23,18 +24,18 @@ BLACK = "&H00000000"
 YELLOW = "&H0000D4FF"      # #FFD400
 
 FORMATS = [
-    {"id": "signature", "name": "Signature",
-     "tagline": "Square frame on a dark canvas with your logo, title above and captions below. The original ChopScene look."},
+    {"id": "creator", "name": "Creator Pop",
+     "tagline": "Full screen with big word-by-word highlighted captions. No title."},
     {"id": "fullbleed", "name": "Full Bleed",
      "tagline": "The video fills the whole screen. Title on top, clean captions in the lower third."},
     {"id": "blurframe", "name": "Blur Frame",
      "tagline": "The full, uncropped video floats over a soft blurred copy of itself."},
     {"id": "cinema", "name": "Cinema",
      "tagline": "Letterboxed on black with fine amber rules and elegant serif captions."},
-    {"id": "creator", "name": "Creator Pop",
-     "tagline": "Full screen with big word-by-word highlighted captions. No title."},
     {"id": "aurora", "name": "Aurora",
      "tagline": "A slowly moving gradient backdrop with a framed video and pill captions."},
+    {"id": "signature", "name": "Signature",
+     "tagline": "Square frame on a dark canvas with your logo, title above and captions below. The original ChopScene look."},
 ]
 
 
@@ -116,6 +117,20 @@ def _chunks(words: list[dict], max_dur: float, max_words: int) -> list[dict]:
             flush()
     flush()
     return chunks
+
+
+def srt(words: list[dict], start: float, end: float) -> str:
+    """The words of a clip as a subtitle file (SRT), at most two lines at a time. Empty when nothing is said."""
+    def clock(t: float) -> str:
+        ms = int(round(t * 1000))
+        return f"{ms // 3600000:02d}:{ms // 60000 % 60:02d}:{ms // 1000 % 60:02d},{ms % 1000:03d}"
+
+    chunks, out = _chunks(rel_words(words, start, end), 5.0, 14), []
+    for i, c in enumerate(chunks):
+        until = chunks[i + 1]["s"] if i + 1 < len(chunks) else end - start
+        text = textwrap.fill(c["text"], max(42, len(c["text"]) // 2 + 6), break_long_words=False, break_on_hyphens=False)
+        out.append(f"{i + 1}\n{clock(c['s'])} --> {clock(max(c['s'] + 0.2, min(c['e'] + 0.3, until)))}\n{text}\n")
+    return "\n".join(out)
 
 
 def caption_chunks(ass: Ass, words: list[dict], prefix: str, *, style="Base", max_dur=2.0, max_words=7,
@@ -421,7 +436,7 @@ def render_clip(*, src: str, info: dict, start: float, end: float, title: str, w
                                  crop_keys=crop_keys, enhance=enhance)
 
     a_in = 0 if not enlarged else 1 + len(extra)               # which input carries the sound
-    graph += (f";[{a_in}:a]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo[a0]" if info["has_audio"]
+    graph += (f";[{a_in}:a]{even_sound(src, start, dur)}aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo[a0]" if info["has_audio"]
               else f";anullsrc=r=48000:cl=stereo:d={dur:.3f}[a0]")
 
     source_in = ["-ss", f"{start:.3f}", "-t", f"{dur:.3f}", "-i", src]
@@ -435,7 +450,7 @@ def render_clip(*, src: str, info: dict, start: float, end: float, title: str, w
         inputs.append(["-i", trail["path"]])
         graph += (f";[{oi}:v]scale={W}:{H}:force_original_aspect_ratio=decrease,"
                   f"pad={W}:{H}:(ow-iw)/2:(oh-ih)/2:color=0x131313,setsar=1,fps=30,format=yuv420p[tv]"
-                  + (f";[{oi}:a]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo,apad,atrim=0:{od:.3f}[ta]" if trail["has_audio"]
+                  + (f";[{oi}:a]{even_sound(trail['path'])}aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo,apad,atrim=0:{od:.3f}[ta]" if trail["has_audio"]
                      else f";anullsrc=r=48000:cl=stereo:d={od:.3f}[ta]") +
                   ";[vmain][a0][tv][ta]concat=n=2:v=1:a=1[vout][aout]")
         vmap, amap = "[vout]", "[aout]"

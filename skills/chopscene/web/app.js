@@ -91,14 +91,16 @@ async function api(url, opts = {}) {
 }
 
 /* ---------------------------------------------------------------- state */
+const REMEMBERED = JSON.parse(localStorage.getItem('chopscene.opts') || '{}');
+if (!REMEMBERED.since) delete REMEMBERED.format;          // saved before Creator Pop became the default design: start with it once
 const S = {
   cfg: null, jobs: [], job: null, jobId: null, file: null, link: null, linkUrl: '', linkTimer: null,
   upload: { busy: false, pct: 0 },
   opts: Object.assign({
-    format: 'signature', clip_length: 'standard', whisper_model: 'small',
+    format: 'creator', clip_length: 'standard', whisper_model: 'small',
     language: 'en', captions: true, show_title: true, follow: true, enhance: 'better', outro: false, test_mode: false,
     video_type: 'other', video_note: '',
-  }, JSON.parse(localStorage.getItem('chopscene.opts') || '{}'), { video_note: '' }),   // the note belongs to one video: never restored
+  }, REMEMBERED, { since: 2, video_note: '' }),   // the note belongs to one video: never restored
   drawer: null,   // { mode: 'edit'|'new', cid }
   timer: null,
 };
@@ -443,6 +445,7 @@ function renderCreate() {
 
 /* ---------------------------------------------------------------- project view */
 const BUSY = c => c.status === 'queued' || c.status === 'rendering';
+const WRITING = c => !!c.post && c.post.status === 'writing';
 
 function renderProject(fresh) {
   const j = S.job;
@@ -725,7 +728,7 @@ async function cancelJob(id, question) {
 /* ---------------------------------------------------------------- polling */
 function needsPoll() {
   const j = S.job;
-  return j && (j.status === 'queued' || j.status === 'running' || j.status === 'review' || j.clips.some(BUSY));
+  return j && (j.status === 'queued' || j.status === 'running' || j.status === 'review' || j.clips.some(c => BUSY(c) || WRITING(c)));
 }
 function schedulePoll() {
   clearInterval(S.timer);
@@ -941,6 +944,7 @@ function framingEditor(d, clip, j, st, onChange) {
 
 /* ---------------------------------------------------------------- drawer */
 function closeDrawer() {
+  if ($('#drawer').contains(document.activeElement)) document.activeElement.blur();          // saves a post text that is being typed
   if (S.drawer && S.drawer.stop) S.drawer.stop();
   S.drawer = null;
   $('#drawer').classList.remove('on'); $('#scrim').classList.remove('on');
@@ -1108,9 +1112,13 @@ function openDrawer(d) {
       } }, 'Re-subtitle')),
       h('div', { class: 'hint' }, 'Transcribes just this clip again with a more accurate model, then re-renders it.')));
     body.append(h('div', {}, h('div', { class: 'lab' }, 'Trailing video'), trailSwitch));
+    body.append(postBox(j, clip));
     body.append(h('div', {}, h('div', { class: 'lab' }, 'Download'), h('div', { class: 'dl' },
       h('a', { class: 'btn ghost', href: `/api/jobs/${j.id}/clips/${d.cid}/download`, html: ICON.download + ' Finished clip' }),
-      h('a', { class: 'btn ghost', href: `/api/jobs/${j.id}/clips/${d.cid}/download?raw=true`, html: ICON.download + ' Raw cut' }))));
+      h('a', { class: 'btn ghost', href: `/api/jobs/${j.id}/clips/${d.cid}/download?raw=true`, html: ICON.download + ' Raw cut' }),
+      h('button', { class: 'btn ghost', id: 'srtbtn', title: 'A subtitle file (SRT) for YouTube and video editors', html: ICON.download + ' Subtitles', onclick: async () => {
+        try { const f = await api(`/api/jobs/${j.id}/clips/${d.cid}/subtitles`); saveText(f.name, f.text); } catch (e) { toast(e.message, true); }
+      } }))));
     body.append(h('div', {}, h('button', { class: 'btn ghost danger sm', html: ICON.trash + ' Delete this clip', onclick: async () => {
       if (!confirm('Delete this clip?')) return;
       try { await api(`/api/jobs/${j.id}/clips/${d.cid}`, { method: 'DELETE' }); closeDrawer(); refreshNow(); } catch (e) { toast(e.message, true); }
@@ -1145,6 +1153,46 @@ function openDrawer(d) {
   syncDrawer();
 }
 
+/* The text to paste next to a clip when it is posted: written on request, then the person's to change. */
+function postBox(j, clip) {
+  const url = `/api/jobs/${j.id}/clips/${clip.id}/post`;
+  const text = h('textarea', { class: 'inp note post', rows: 5, maxlength: 2200, 'aria-label': 'Post text' });
+  const write = async () => { try { await api(url, { method: 'POST' }); refreshNow(); } catch (e) { toast(e.message, true); } };
+  const again = h('a', { onclick: write }, 'Write a new one');
+  const go = h('button', { class: 'btn ghost', onclick: write }, 'Write post text');
+  const copy = h('button', { class: 'btn ghost', onclick: async () => {
+    try { await navigator.clipboard.writeText(text.value); } catch { text.select(); document.execCommand('copy'); }
+    toast('Copied');
+  } }, 'Copy');
+  const wait = h('span', { class: 'grow' });
+  const busy = h('div', { class: 'banner', style: { margin: 0 } }, h('div', { class: 'spin', style: { width: '16px', height: '16px', borderWidth: '2px' } }), wait);
+  const problem = h('div', { class: 'err' });
+  const hint = h('div', { class: 'hint' }, 'A caption and hashtags to paste next to the video when you post it. It is not shown in the video.');
+  let saved = '';
+  text.addEventListener('change', async () => {
+    if (text.value === saved) return;
+    try { await api(url, { method: 'PUT', json: { text: text.value } }); saved = text.value; clip.post = { status: 'ready', text: saved }; toast('Post text saved'); }
+    catch (e) { toast(e.message, true); }
+  });
+  const box = h('div', { id: 'postbox' }, h('div', { class: 'lab' }, 'Post text', again), busy, text, h('div', { class: 'row' }, go, copy), problem, hint);
+  const show = (el, on) => { el.style.display = on ? '' : 'none'; };
+  box.paint = c => {
+    const p = c.post || {}, writing = p.status === 'writing', has = !!p.text;
+    wait.textContent = !S.claude.connected ? `Claude is not connected. ${CLAUDE_BACK}` : 'Claude is writing the post text…';
+    show(busy, writing); show(text, has && !writing); show(again, has && !writing); show(copy, has && !writing); show(go, !has && !writing);
+    show(problem, p.status === 'error'); problem.textContent = p.error || '';
+    if ((p.text || '') !== saved && document.activeElement !== text) { saved = p.text || ''; text.value = saved; }
+  };
+  box.paint(clip);
+  return box;
+}
+
+function saveText(name, text) {
+  const a = h('a', { href: URL.createObjectURL(new Blob([text], { type: 'application/x-subrip' })), download: name });
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+}
+
 function syncDrawer() {
   const d = S.drawer; if (!d || d.mode !== 'edit') return;
   const c = S.job.clips.find(x => x.id === d.cid);
@@ -1160,6 +1208,7 @@ function syncDrawer() {
     banner.replaceChildren(h('div', { class: 'banner warn' }, h('span', { class: 'grow' }, 'The last change was not rendered. The video shows the previous version.'),
       h('button', { class: 'btn ghost sm', onclick: () => rerender(c.id) }, 'Render now')));
   } else banner.replaceChildren();
+  $('#postbox').paint(c);
   for (const id of ['applybtn', 'resub']) { const b = $('#' + id); if (b) b.disabled = busy; }
 }
 

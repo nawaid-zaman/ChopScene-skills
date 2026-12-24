@@ -44,9 +44,9 @@ def state() -> dict:
 
 
 def ask(kind: str, jid: str, text: str, read: Callable[[dict], object], *, mock: Callable[[], dict] | None = None,
-        give_up: float | None = None):
+        give_up: float | None = None, wanted: Callable[[], bool] | None = None):
     """Leave a question and wait for the answer. `read` turns the answer into the result, or raises ValueError with what is
-    wrong. With `give_up`, returns None when Claude has been away for that many seconds."""
+    wrong. With `give_up`, returns None when Claude has been away for that many seconds; with `wanted`, as soon as that says no."""
     cancel.check()
     if is_mock():
         return read(mock() if mock else {})
@@ -59,6 +59,8 @@ def ask(kind: str, jid: str, text: str, read: Callable[[dict], object], *, mock:
     try:
         while not task["done"].wait(0.3):
             cancel.check()
+            if wanted and not wanted():
+                return None
             if give_up is not None:
                 away = None if connected() else (away or time.time())
                 if away and time.time() - away > give_up:

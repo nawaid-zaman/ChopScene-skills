@@ -50,9 +50,9 @@ When the person works on the page, keep the chat quiet: no report for every ques
 ## 4. In the chat, without the page
 
 1. Ask one short question about design and clip length and offer the defaults, unless they already said it.
-   - Designs: `signature` (square picture on dark, title above; default), `fullbleed` (fills the screen), `blurframe` (whole picture on a blurred background), `cinema` (black bars, thin gold lines), `creator` (big bold word-by-word captions), `aurora` (colourful moving background)
+   - Designs: `creator` (full screen, big bold word-by-word captions, no title; default), `fullbleed` (fills the screen), `blurframe` (whole picture on a blurred background), `cinema` (black bars, thin gold lines), `aurora` (colourful moving background), `signature` (square picture on dark, title above)
    - Lengths: `short` 20-60 s, `standard` 30-120 s (default), `long` 1-3 min, `story` 1-5 min
-2. `cs add "VIDEO OR LINK" --design signature --length standard`. More choices: `--type podcast|lecture|tutorial|story|panel|speech`, `--note "what the video is about"`, `--speech tiny|base|small|medium|large`, `--no-captions`, `--no-title`, `--trailing`, `--test` (first 5 minutes, one clip). Tell them the estimated time.
+2. `cs add "VIDEO OR LINK" --design creator --length standard`. More choices: `--type podcast|lecture|tutorial|story|panel|speech`, `--note "what the video is about"`, `--speech tiny|base|small|medium|large`, `--no-captions`, `--no-title`, `--trailing`, `--test` (first 5 minutes, one clip). Tell them the estimated time.
 3. Then `cs wait` as in 3. Besides your questions, this news arrives:
    - `review`: show the moments as a short list (title, time, length, why) and ask what to keep or change. Then one of:
      - `cs approve PROJECT` (all) or `cs approve PROJECT --keep c1,c3`
@@ -77,4 +77,6 @@ When the person works on the page, keep the chat quiet: no report for every ques
 
 - "Don't ask me before making clips": `cs settings ask_first=no` (back with `=yes`). Your check of the clips: `check_clips=no`.
 - Changing a finished clip in the chat: `cs call GET api/jobs/PROJECT` shows its clips, `cs call PATCH api/jobs/PROJECT/clips/c1 '{"title": "...", "start": 61.0, "end": 95.5, "format": "cinema", "captions": false}'` changes and re-makes one, `cs call POST api/jobs/PROJECT/restyle '{"format": "aurora"}'` changes all. The page offers more: framing, new subtitles, AI upscaling, logo, trailing video.
+- Text for posting a clip: `cs call GET api/jobs/PROJECT/clips/c1/subtitles` shows what is said in it. Write a caption (at most 300 characters, only what the clip says) and 3 to 5 hashtags, give them to the person ready to copy, and save them for the page: `cs call PUT api/jobs/PROJECT/clips/c1/post -` with `{"text": "..."}` on standard input. On the page the person clicks a button, and you get it as a question.
+- Subtitles as a file: the same `subtitles` call gives `name` and `text`; write that as a UTF-8 file next to the clips.
 - Deleting a project deletes its clips. Ask first, then `cs call DELETE api/jobs/PROJECT`.

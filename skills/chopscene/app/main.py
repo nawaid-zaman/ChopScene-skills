@@ -330,7 +330,7 @@ def upscale_remove():
 # jobs
 # --------------------------------------------------------------------------- #
 def _clean_options(raw: dict) -> dict:
-    fmt = raw.get("format", "signature")
+    fmt = raw.get("format", "creator")
     if fmt not in render.BUILDERS:
         _bad(ValueError("Unknown format."))
     length = raw.get("clip_length", "standard")
@@ -742,14 +742,59 @@ def retitle(jid: str, cid: str):
     return {"ok": True}
 
 
+class PostText(BaseModel):
+    text: str
+
+
+@app.post("/api/jobs/{jid}/clips/{cid}/post")
+def write_post(jid: str, cid: str):
+    """Ask the AI for a caption and hashtags to post this clip with. The answer appears in the clip as `post`."""
+    _made(jid)
+    try:
+        jobs.write_post(jid, cid)
+    except KeyError:
+        raise HTTPException(404, "Clip not found.")
+    except ValueError as exc:
+        _bad(exc)
+    return {"ok": True}
+
+
+@app.put("/api/jobs/{jid}/clips/{cid}/post")
+def save_post(jid: str, cid: str, body: PostText):
+    _made(jid)
+    try:
+        jobs.save_post(jid, cid, body.text)
+    except KeyError:
+        raise HTTPException(404, "Clip not found.")
+    except ValueError as exc:
+        _bad(exc)
+    return {"ok": True}
+
+
+def _file_name(clip: dict) -> str:
+    """The clip's title as a file name: letters of every language, including the vowel signs of Hindi, Arabic, Thai ..."""
+    return "".join(ch for ch in clip["title"] if ch.isalnum() or ch in " -_\u2019'" or unicodedata.category(ch)[0] == "M").strip() or clip["id"]
+
+
+@app.get("/api/jobs/{jid}/clips/{cid}/subtitles")
+def subtitles(jid: str, cid: str):
+    """The clip's words as a subtitle file: {"name": "Title.srt", "text": "1\\n00:00:00,000 --> ..."}"""
+    clip = next((c for c in _made(jid)["clips"] if c["id"] == cid), None)
+    if not clip:
+        raise HTTPException(404, "Clip not found.")
+    text = jobs.subtitles(jid, cid)
+    if not text:
+        raise HTTPException(400, "Nothing is said in this clip, so there are no subtitles.")
+    return {"name": f"{_file_name(clip)}.srt", "text": text}
+
+
 @app.get("/api/jobs/{jid}/clips/{cid}/download")
 def download(jid: str, cid: str, raw: bool = False):
     job = _job(jid)
     clip = next((c for c in job["clips"] if c["id"] == cid), None)
     if not clip:
         raise HTTPException(404, "Clip not found.")
-    # letters of every language, including the vowel signs of Hindi, Arabic, Thai ...
-    safe = "".join(ch for ch in clip["title"] if ch.isalnum() or ch in " -_\u2019'" or unicodedata.category(ch)[0] == "M").strip() or cid
+    safe = _file_name(clip)
     if raw:
         path = jobs.raw_clip(jid, cid)
         return FileResponse(path, media_type="video/mp4", filename=f"{safe} (raw).mp4")

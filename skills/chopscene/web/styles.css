@@ -174,6 +174,7 @@ textarea.inp{height:auto;padding:10px 12px;resize:vertical}
 .clip:hover{border-color:var(--line2);transform:translateY(-3px);box-shadow:0 24px 50px -28px #000}
 .vwrap{position:relative;aspect-ratio:9/16;background:#000}
 .vwrap video{width:100%;height:100%;object-fit:cover;display:block;background:#000}
+.vwrap video:fullscreen{object-fit:contain}
 .ov{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:rgba(9,9,11,.72);backdrop-filter:blur(8px);text-align:center;padding:20px;z-index:2}
 .clip.busy .ov,.clip.bad .ov{display:flex}
 .spin{width:30px;height:30px;border-radius:50%;border:3px solid var(--panel3);border-top-color:var(--acc);animation:rot .8s linear infinite}
@@ -217,7 +218,10 @@ textarea.inp{height:auto;padding:10px 12px;resize:vertical}
 .mini-fmts svg{width:100%;height:auto;border-radius:7px;display:block}
 .mini-fmts span{display:block;font-size:12px;margin-top:6px;font-weight:540}
 .banner{padding:11px 14px;border-radius:11px;background:rgba(245,165,36,.09);border:1px solid rgba(245,165,36,.3);color:#ffd592;font-size:13px;display:flex;align-items:center;gap:10px}
-.dl{display:flex;gap:8px}.dl .btn{flex:1}
+.dl{display:flex;flex-wrap:wrap;gap:8px}.dl .btn{flex:1;white-space:nowrap}
+textarea.inp.post{min-height:120px;margin-bottom:10px}
+#postbox .err,#postbox .hint{margin-top:10px}
+#postbox .row .btn{flex:1}
 
 /* modal */
 .modal-wrap{position:fixed;inset:0;display:none;place-items:center;background:rgba(0,0,0,.6);backdrop-filter:blur(6px);z-index:60;padding:20px}

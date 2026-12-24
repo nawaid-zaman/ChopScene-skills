@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 import subprocess
 import tempfile
 import threading
@@ -57,6 +58,25 @@ def probe(path: str | Path) -> dict:
     except ValueError:
         pass
     return {"duration": dur, "width": w, "height": h, "has_audio": has_audio, "fps": round(fps, 3)}
+
+
+LOUDNESS = -14.0           # LUFS: the level YouTube, TikTok and Instagram play videos at
+MAX_BOOST = 24.0           # dB: more than this would only bring up the noise of an almost silent recording
+
+
+def even_sound(path: str | Path, start: float | None = None, duration: float | None = None) -> str:
+    """The ffmpeg audio filter that brings this stretch of sound to LOUDNESS (with a comma at the end), or "" when there is
+    nothing to measure. It measures first and then turns the volume up or down once, so quiet and loud moments keep their
+    character; the limiter only catches peaks that would crackle."""
+    part = ([] if start is None else ["-ss", f"{start:.3f}"]) + ([] if duration is None else ["-t", f"{duration:.3f}"])
+    res = subprocess.run([find_binary("ffmpeg"), "-hide_banner", "-nostats", *part, "-i", str(path), "-map", "0:a:0", "-vn",
+                          "-af", "loudnorm=print_format=json", "-f", "null", "-"],
+                         capture_output=True, text=True, encoding="utf-8", errors="replace", creationflags=NO_WINDOW)
+    found = re.search(r'"input_i"\s*:\s*"(-?[\d.]+)"', res.stderr)          # "-inf" for silence does not match
+    if res.returncode or not found or float(found[1]) < -60:
+        return ""
+    gain = min(MAX_BOOST, LOUDNESS - float(found[1]))
+    return f"volume={gain:.2f}dB,alimiter=limit=0.84:level=false,"          # 0.84 = -1.5 dB
 
 
 def run_ffmpeg(args: list[str], *, cwd: str | Path | None = None, total: float | None = None,
