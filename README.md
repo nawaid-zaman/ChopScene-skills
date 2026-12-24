@@ -1,73 +1,50 @@
-# ChopScene skill for Claude Code
+<p align="center"><img src="docs/images/banner.svg" width="100%" alt="ChopScene skill for Claude Code. One long video turns into short vertical clips with captions."></p>
 
-Turns one long video into short vertical clips with titles and captions, ready for TikTok, Reels and Shorts.
+<h3 align="center">Turn one long podcast, interview or talk into short vertical clips with titles and captions, right inside Claude Code.</h3>
 
-You give it a podcast, interview, talk or YouTube link. Claude finds the best moments, names them and checks the finished clips. Your own computer does the listening and cutting. **No API keys**: Claude works inside your own Claude Code session and uses your own Claude plan.
+<p align="center"><a href="#install"><img src="docs/images/nav-install.svg" width="19.9%" alt="Install"></a><a href="#six-designs"><img src="docs/images/nav-designs.svg" width="19.9%" alt="Designs"></a><a href="#features"><img src="docs/images/nav-features.svg" width="19.9%" alt="Features"></a><a href="#walkthrough"><img src="docs/images/nav-walkthrough.svg" width="19.9%" alt="Walkthrough"></a><a href="#questions"><img src="docs/images/nav-questions.svg" width="19.9%" alt="Questions"></a></p>
 
-**Contents:** [Features](#features) · [What you need](#what-you-need) · [Install](#install) · [Use](#use) · [Designs](#designs) · [Options for a video](#options-for-a-video) · [Change a finished clip](#change-a-finished-clip) · [Settings](#settings) · [Where your clips are](#where-your-clips-are) · [If something goes wrong](#if-something-goes-wrong) · [Privacy](#what-leaves-your-computer) · [Update and remove](#update-and-remove)
+<p align="center">
+<img src="https://img.shields.io/badge/Claude%20Code-plugin-F5A623?style=flat-square&labelColor=17171A" alt="Claude Code plugin">
+<img src="https://img.shields.io/badge/API%20keys-none-F5A623?style=flat-square&labelColor=17171A" alt="No API keys">
+<img src="https://img.shields.io/badge/Windows-10%20%7C%2011-F5A623?style=flat-square&labelColor=17171A" alt="Windows 10 and 11">
+<img src="https://img.shields.io/badge/Python-3.12%2B-F5A623?style=flat-square&labelColor=17171A" alt="Python 3.12 or newer">
+</p>
 
-## Features
+**You need:** Windows 10 or 11, [Claude Code](https://claude.com/claude-code) (in the terminal or the Claude desktop app) with your Claude plan, [Python](https://www.python.org/downloads/) 3.12 or newer, and about 3 GB of free space.
 
-- **Claude finds the moments.** It reads the whole transcript, picks parts that make sense on their own and writes a title for each.
-- **You approve first.** Play, untick, rename or retime the moments, or ask for others ("funnier moments"), before any clip is made.
-- **Claude checks the result.** It looks at the finished clips and corrects a bad one once.
-- **Six designs**, all in 1080 × 1920 for phones.
-- **Captions** made from the speech, and an optional title on the picture.
-- **Even sound.** Quiet and loud recordings come out at the same level, the one TikTok, Reels and Shorts use.
-- **Text for your post.** Claude writes a caption and hashtags for a finished clip when you ask for it.
-- **Subtitle file** (SRT) for every finished clip.
-- **Follows the speaker**, so the person talking stays in the frame.
-- **Your own logo and trailing video**, if you want them.
-- **A page or the chat.** Use the ChopScene page in your browser, or just talk to Claude.
-- **Works with your computer.** It adjusts how much it does at once to the free memory and processor.
-- **Nothing is lost.** Cancel, close or restart at any time and carry on later.
+<a id="which-chopscene-is-for-you"></a>
+<h3><img src="docs/images/title-which-chopscene-is-for-you.svg" width="100%" alt="Which ChopScene is for you?"></h3>
 
-## What you need
+| | ChopScene skill (this page) | [ChopScene v2](https://github.com/nawaid-zaman/ChopScene-V2) |
+|---|---|---|
+| **Best if** | you already use Claude Code | you want an app of its own |
+| **Who picks the moments** | Claude | DeepSeek, ChatGPT or a local AI |
+| **API key** | None. It uses your Claude plan. | Yes, or none with the local AI |
 
-- Windows 10 or 11 (Mac later)
-- [Claude Code](https://claude.com/claude-code), in the terminal or in the Claude desktop app
-- [Python](https://www.python.org/downloads/) 3.12 or newer. Tick **Add Python to PATH** when you install it.
-- About 3 GB of free space. ChopScene installs its own packages (and ffmpeg, if you do not have it) and asks before it does.
+<a id="from-long-to-short"></a>
+<h3><img src="docs/images/title-from-long-to-short.svg" width="100%" alt="From long to short"></h3>
 
-## Install
+<img src="docs/images/before-after.svg" width="100%" alt="Before: a wide video of two speakers. After: a tall clip that follows the person who is talking, with captions.">
 
-Choose one way.
+A wide video does not fit a phone. ChopScene finds the parts worth sharing, keeps the speaker in the picture and adds captions.
 
-**Let Claude do it.** Paste this into Claude Code:
+<a id="how-it-works"></a>
+<h3><img src="docs/images/title-how-it-works.svg" width="100%" alt="How it works"></h3>
 
-> Install this skill for me: https://github.com/nawaid-zaman/ChopScene-skills
+<img src="docs/images/how-it-works.svg" width="100%" alt="The steps from a long video to finished clips, with Claude">
 
-**Two commands** in Claude Code:
+1. **Add a video** or paste a YouTube link.
+2. **Your computer listens** and writes down every word.
+3. **Claude reads the text**, picks the best moments and writes a title for each.
+4. **You approve.** Then the clips are made, and Claude looks at them and corrects a bad one once.
 
-```
-/plugin marketplace add nawaid-zaman/ChopScene-skills
-/plugin install chopscene@chopscene-skills
-```
+<a id="six-designs"></a>
+<h3><img src="docs/images/title-six-designs.svg" width="100%" alt="Six designs"></h3>
 
-**By hand.** Click **Code**, then **Download ZIP** on GitHub. Unpack it and double-click `install.bat`.
+<img src="docs/images/designs.svg" width="100%" alt="The same clip shown in the six designs, one after another">
 
-## Use
-
-1. Open Claude Code in the folder where you want your clips.
-2. Type `/chopscene`, or say "chop this video". After the two-command install the name is `/chopscene:chopscene`.
-3. Claude offers to open the ChopScene page. Add a video or a link, choose a design and click **Chop**.
-4. Look at the moments Claude picked. Untick, rename or change them, or ask for others. Then click **Make clips**.
-5. The clips appear on the page and in your folder. Click **I'm done** when you have finished.
-
-You can also say no to the page and do everything in the chat.
-
-**Keep Claude Code open while a video is being made.** If it was closed, the page says that Claude is not connected. Open Claude Code in the same folder and say "continue chopping". Finished work is kept.
-
-### What you can say in the chat
-
-- "Chop this video: C:\Videos\podcast.mp4", or a YouTube link instead of the file
-- "Use the Cinema design and make short clips"
-- "Keep 1 and 3, and find something funnier"
-- "Don't ask me before making clips"
-- "Write the post text for clip 2", "Give me the subtitles of clip 1 as a file"
-- "Continue chopping", "Restart ChopScene"
-
-## Designs
+<img src="docs/images/designs-all.svg" width="100%" alt="All six designs side by side: Creator Pop, Full Bleed, Blur Frame, Cinema, Aurora and Signature">
 
 | Design | What it looks like |
 |---|---|
@@ -78,30 +55,120 @@ You can also say no to the page and do everything in the chat.
 | **Aurora** | The video in a frame on a slowly moving, colourful background |
 | **Signature** | Square picture on a dark background, your logo and the title above, captions below |
 
-You can change the design later, for one clip or for all of them.
+All of them are 1080 × 1920. You can change the design later, for one clip or for all.
 
-## Options for a video
+<a id="you-decide-before-any-clip-is-made"></a>
+<h3><img src="docs/images/title-you-decide-before-any-clip-is-made.svg" width="100%" alt="You decide before any clip is made"></h3>
 
-| Option | Choices |
-|---|---|
-| **Video** | MP4, MOV, MKV, AVI, WEBM or M4V, or a YouTube link with a choice of quality |
-| **Clip length** | Short (20 to 60 s), Standard (30 to 120 s), Long (1 to 3 min), Story (1 to 5 min) |
-| **Kind of video** | Podcast, lecture, tutorial, story, panel or speech, and a note for Claude. Helps it choose better. |
-| **Transcription quality** | Tiny, Base, Small (default), Medium, Large. Bigger is more accurate but slower. |
-| **Video quality** | Better (sharper) or Standard (faster, smaller files) |
-| **Finishing** | Captions, title, follow the speaker, trailing video |
-| **Test run** | Uses only the first 5 minutes and makes one clip. A quick way to try things. |
+<img src="docs/images/approve.webp" width="100%" alt="Recording: moments picked by Claude are played, one is unticked, a title is changed and the clips are made">
 
-## Change a finished clip
+Play the moments Claude picked. Untick, rename or change them, or ask for others, for example "funnier moments".
 
-Click **Edit** on a clip to change its title, start, end or design, switch captions or the title off, move the picture, write the captions again with another speech model, or ask Claude for a new title. **Add a clip** makes one from any part of the video that you choose yourself.
+<a id="the-post-text-is-written-for-you"></a>
+<h3><img src="docs/images/title-the-post-text-is-written-for-you.svg" width="100%" alt="The post text is written for you"></h3>
 
-You also find there:
+<img src="docs/images/post-text.svg" width="100%" alt="Claude writes a caption and hashtags for a clip, ready to copy">
 
-- **Post text**: click **Write post text** and Claude writes a caption and hashtags to paste next to the video when you post it. Change it as you like and click **Copy**. It is not shown in the video.
-- **Download**: the finished clip, the raw cut without any design, or the **subtitles** as an SRT file for YouTube and video editors.
+Click **Write post text** and Claude writes a caption and hashtags to paste next to your video. Change it as you like and click **Copy**.
 
-## Where your clips are
+<a id="change-anything-afterwards"></a>
+<h3><img src="docs/images/title-change-anything-afterwards.svg" width="100%" alt="Change anything afterwards"></h3>
+
+<img src="docs/images/edit.webp" width="100%" alt="Recording of the Edit panel: changing the title, the length and the design of a clip">
+
+Trim the clip, change the title, choose another design or move the picture. ChopScene makes only that clip again.
+
+<a id="or-just-talk-to-claude"></a>
+<h3><img src="docs/images/title-or-just-talk-to-claude.svg" width="100%" alt="Or just talk to Claude"></h3>
+
+<img src="docs/images/chat.svg" width="100%" alt="A chat in Claude Code: the user asks for clips and Claude makes them">
+
+You do not need the page. You can also work in the chat:
+
+- "Chop this video: C:\Videos\podcast.mp4", or a YouTube link instead of the file
+- "Use the Cinema design and make short clips"
+- "Keep 1 and 3, and find something funnier"
+- "Write the post text for clip 2"
+
+<a id="features"></a>
+<h3><img src="docs/images/title-features.svg" width="100%" alt="Features"></h3>
+
+- **Claude finds the moments** that make sense on their own.
+- **Claude checks the result** and corrects a bad clip once.
+- **Follows the speaker**, so the person talking stays in the picture.
+- **Captions and titles**, which you can switch off.
+- **Post text** with hashtags, and a **subtitle file** for YouTube and video editors.
+- **YouTube links**, with a choice of quality.
+- **Your own logo and trailing video**, if you want them.
+- **Adapts to your computer.** It does more at once on a strong computer and less on a small one, and shows how long it will take.
+- **Nothing is lost.** Cancel or close it and carry on later.
+
+**Even sound.** Quiet and loud recordings come out at the same level.
+
+<img src="docs/images/even-sound.svg" width="100%" alt="Quiet and loud recordings are brought to the same level">
+
+**AI upscale (optional).** Cleaner edges for blocky videos in 360p or 480p. It does not invent new detail.
+
+<img src="docs/images/ai-upscale.svg" width="100%" alt="A blocky, low-quality picture before, and the same picture with cleaner edges after">
+
+<a id="walkthrough"></a>
+<h3><img src="docs/images/title-walkthrough.svg" width="100%" alt="Walkthrough"></h3>
+
+1. **Open Claude Code** in the folder where you want your clips.
+2. **Type `/chopscene`** or say "chop this video". After the install with two commands it is `/chopscene:chopscene`.
+3. **Choose the page or the chat.** Claude asks you.
+4. **Add a video**, choose a design and click **Chop**.
+5. **Approve the moments** and click the button that makes the clips.
+6. Click **Edit** to trim a clip, change its title or design, or write the post text.
+7. **Find your clips** in the folder `ChopScene`, and click **I'm done**.
+
+<a href="docs/walkthrough.md"><img src="docs/images/step-clips.webp" width="100%" alt="The page with two finished clips"></a>
+
+**[See every step with pictures →](docs/walkthrough.md)**
+
+<a id="questions"></a>
+<h3><img src="docs/images/title-questions.svg" width="100%" alt="Questions"></h3>
+
+<details>
+<summary><b>Is it free?</b></summary>
+
+The skill costs nothing extra, but it uses your own Claude plan. A long video uses more of it than a short one.
+</details>
+
+<details>
+<summary><b>Do I need an API key?</b></summary>
+
+No. Claude works inside your own Claude Code session.
+</details>
+
+<details>
+<summary><b>Does my video leave my computer?</b></summary>
+
+The video stays on your computer. Claude reads the text of what is said and sees small pictures of the finished clips, like anything else you show it in Claude Code.
+</details>
+
+<details>
+<summary><b>How long does it take?</b></summary>
+
+That depends on your computer and the length of the video. ChopScene shows an estimate before it starts. For a quick try, switch on **Test run**. Keep Claude Code open while a video is being made.
+</details>
+
+<details>
+<summary><b>Which languages work?</b></summary>
+
+English is the default. For other languages choose **Auto-detect**. The page itself is in English.
+</details>
+
+<details>
+<summary><b>Does it work on a Mac?</b></summary>
+
+Not yet. For now it is for Windows only.
+</details>
+
+<details>
+<summary><b>Where are my clips?</b></summary>
+
+In the folder where you opened Claude Code:
 
 ```
 your folder
@@ -114,37 +181,35 @@ your folder
 ```
 
 Each video has its own folder. A hidden folder called `.work` inside it holds a copy of the original video and the transcript, so that you can edit clips later. If your folder is a Git project, Git ignores the ChopScene folder, so your videos are not uploaded by accident.
+</details>
 
-## Settings
+<details>
+<summary><b>May I use any YouTube video?</b></summary>
 
-Click **Settings** on the page:
+Only use videos you have the right to use.
+</details>
 
-- **Ask me before making clips**: on. Switch it off and Claude's choice goes straight through.
-- **Check the finished clips**: on. Claude looks at every clip and corrects a bad one once.
-- **Logo** and **trailing video**: empty until you add your own. A trailing video is only added when you switch it on.
-- Speed, speech recognition, face detector and an optional AI upscaler ([Upscayl](https://github.com/upscayl/upscayl-ncnn), AGPL-3.0, downloaded only if you ask for it).
+<a id="if-something-goes-wrong"></a>
+<h3><img src="docs/images/title-if-something-goes-wrong.svg" width="100%" alt="If something goes wrong"></h3>
 
-## If something goes wrong
+<details>
+<summary><b>Show the most common problems</b></summary>
 
 | What you see | What to do |
 |---|---|
-| "Claude is not connected" or "ChopScene has stopped" | Open Claude Code in the same folder and say "continue chopping". |
-| `/chopscene` is not in the list | Start a new Claude Code session. After the two-command install, use `/chopscene:chopscene`. |
-| Python is missing or too old | Install Python 3.12 or newer and tick **Add Python to PATH**. Then open Claude Code again. |
+| "Claude is not connected" or "ChopScene has stopped" | Open Claude Code in the same folder and say "continue chopping". Finished work is kept. |
+| `/chopscene` is not in the list | Start a new Claude Code session. After the install with two commands, use `/chopscene:chopscene`. |
+| Python is missing or too old | Install [Python](https://www.python.org/downloads/) 3.12 or newer and tick **Add python.exe to PATH**. Then open Claude Code again. |
 | Claude finds no moments | Choose another clip length, or tell Claude in the note what the video is about. |
 | The video has no sound | ChopScene chooses by what is said, so it needs a video with speech. |
-| It is slow | Choose a smaller speech model and Standard video quality. The first video also takes longer, because the speech model is downloaded. |
+| It is slow | Choose a smaller transcription model and **Standard** video quality. The first video also takes longer, because the speech model is downloaded. |
+</details>
 
-## What leaves your computer
+<a id="for-developers"></a>
+<h3><img src="docs/images/title-for-developers.svg" width="100%" alt="For developers"></h3>
 
-The video stays on your computer. Claude reads the transcript and sees small pictures of the finished clips, like anything else you show it in Claude Code. Only use videos you have the right to use.
-
-## Update and remove
-
-- **Update:** ask Claude to update the skill, use `/plugin marketplace update chopscene-skills`, or download again and run `install.bat`.
-- **Remove:** `/plugin uninstall chopscene@chopscene-skills`, or delete the folder `.claude\skills\chopscene` in your user folder. To free the space of its packages too, delete the folder `.chopscene` in your user folder. Your clips are not touched.
-
-## For developers
+<details>
+<summary><b>How it is built</b></summary>
 
 ```
 skills/chopscene/
@@ -154,3 +219,45 @@ skills/chopscene/
                          read), jobs.py (the workflow), render.py (the six designs), transcribe.py, tracking.py, ...
   web/                   the page
 ```
+</details>
+
+<a id="install"></a>
+<h3><img src="docs/images/title-install.svg" width="100%" alt="Install"></h3>
+
+<img src="docs/images/install.svg" width="100%" alt="Installing the ChopScene skill with two commands">
+
+First get [Python](https://www.python.org/downloads/) 3.12 or newer and tick **Add python.exe to PATH**. Then choose one way.
+
+**Two commands** in Claude Code, one after the other:
+
+```
+/plugin marketplace add nawaid-zaman/ChopScene-skills
+```
+
+```
+/plugin install chopscene@chopscene-skills
+```
+
+**Or let Claude do it.** Paste this into Claude Code:
+
+```
+Install this skill for me: https://github.com/nawaid-zaman/ChopScene-skills
+```
+
+**Or by hand.** On this page click **Code**, then **Download ZIP**. Unpack it and double-click `install.bat`.
+
+The first time you use it, ChopScene tells you which packages are missing (and ffmpeg, if you do not have it) and asks before it installs them.
+
+Next: **[the walkthrough](docs/walkthrough.md)**.
+
+<details>
+<summary><b>Update or remove</b></summary>
+
+- **Update:** ask Claude to update the skill, use `/plugin marketplace update chopscene-skills`, or download it again and run `install.bat`.
+- **Remove:** `/plugin uninstall chopscene@chopscene-skills`, or delete the folder `.claude\skills\chopscene` in your user folder. To free the space of its packages too, delete the folder `.chopscene` in your user folder. Your clips are not touched.
+</details>
+
+<a id="credits"></a>
+<h3><img src="docs/images/title-credits.svg" width="100%" alt="Credits"></h3>
+
+ChopScene is built on [Whisper](https://github.com/openai/whisper), [faster-whisper](https://github.com/SYSTRAN/faster-whisper), [ffmpeg](https://ffmpeg.org), [yt-dlp](https://github.com/yt-dlp/yt-dlp), [OpenCV](https://github.com/opencv/opencv) and [MediaPipe](https://github.com/google-ai-edge/mediapipe). The optional upscaler is [Upscayl](https://github.com/upscayl/upscayl-ncnn) (AGPL-3.0). It is downloaded only if you ask for it.
