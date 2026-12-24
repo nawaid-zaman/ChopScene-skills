@@ -9,6 +9,7 @@
 <img src="https://img.shields.io/badge/API%20keys-none-F5A623?style=flat-square&labelColor=17171A" alt="No API keys">
 <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-F5A623?style=flat-square&labelColor=17171A" alt="Windows 10 and 11">
 <img src="https://img.shields.io/badge/Python-3.12%2B-F5A623?style=flat-square&labelColor=17171A" alt="Python 3.12 or newer">
+<a href="LICENSE"><img src="https://img.shields.io/badge/licence-MIT-F5A623?style=flat-square&labelColor=17171A" alt="MIT licence"></a>
 </p>
 
 **You need:** Windows 10 or 11, [Claude Code](https://claude.com/claude-code) (in the terminal or the Claude desktop app) with your Claude plan, [Python](https://www.python.org/downloads/) 3.12 or newer, and about 3 GB of free space.
@@ -257,7 +258,11 @@ Next: **[the walkthrough](docs/walkthrough.md)**.
 - **Remove:** `/plugin uninstall chopscene@chopscene-skills`, or delete the folder `.claude\skills\chopscene` in your user folder. To free the space of its packages too, delete the folder `.chopscene` in your user folder. Your clips are not touched.
 </details>
 
-<a id="credits"></a>
-<h3><img src="docs/images/title-credits.svg" width="100%" alt="Credits"></h3>
+<a id="licence-and-credits"></a>
+<h3><img src="docs/images/title-licence-and-credits.svg" width="100%" alt="Licence and credits"></h3>
+
+ChopScene is free to use, change and share under the [MIT licence](LICENSE). Please keep the copyright line when you share it.
 
 ChopScene is built on [Whisper](https://github.com/openai/whisper), [faster-whisper](https://github.com/SYSTRAN/faster-whisper), [ffmpeg](https://ffmpeg.org), [yt-dlp](https://github.com/yt-dlp/yt-dlp), [OpenCV](https://github.com/opencv/opencv) and [MediaPipe](https://github.com/google-ai-edge/mediapipe). The optional upscaler is [Upscayl](https://github.com/upscayl/upscayl-ncnn) (AGPL-3.0). It is downloaded only if you ask for it.
+
+The two small face models in [`skills/chopscene/models`](skills/chopscene/models) come from others and keep their own licences: YuNet (MIT) and MediaPipe Face Landmarker (Apache 2.0).
