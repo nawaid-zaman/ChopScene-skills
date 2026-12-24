@@ -1,0 +1,17 @@
+# The versions ChopScene was tested with (Python 3.14; they need Python 3.12 or newer).
+fastapi==0.168.4
+uvicorn[standard]==0.58.0
+python-multipart==0.0.37
+python-dotenv==1.2.4
+openai-whisper==20250625
+numpy==2.5.5
+psutil==7.2.2
+faster-whisper==1.2.1
+opencv-contrib-python-headless==5.1.0.95
+absl-py==2.5.1
+flatbuffers==25.12.19
+# The only one that may move on: video sites change often and old versions of yt-dlp stop working.
+yt-dlp[default]>=2026.12.12
+# Speaker tracking also uses MediaPipe. Install it WITHOUT its own OpenCV (a second OpenCV package would clash with the
+# headless one above):   pip install --no-deps mediapipe==1.5.0
+# Without it, tracking still works with the lighter YuNet detector.

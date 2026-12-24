@@ -1,0 +1,12 @@
+{
+  "name": "chopscene-skills",
+  "owner": { "name": "nawaid-zaman" },
+  "description": "ChopScene for Claude Code: long videos in, short vertical clips out.",
+  "plugins": [
+    {
+      "name": "chopscene",
+      "source": "./",
+      "description": "Turns long videos into short vertical clips with titles and captions."
+    }
+  ]
+}

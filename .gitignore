@@ -1,0 +1,20 @@
+# Python
+__pycache__/
+*.pyc
+
+# made by ChopScene while it runs
+/ChopScene/
+.server.json
+*.log
+.env
+settings.env
+
+# videos and sound: never part of the skill
+*.mp4
+*.mov
+*.mkv
+*.webm
+*.avi
+*.m4v
+*.wav
+*.mp3
