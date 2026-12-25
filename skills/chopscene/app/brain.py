@@ -280,10 +280,10 @@ Pictures (one row per clip, in the order below; each row shows the start, the mi
 
 A clip is NOT good when:
 - it starts or ends in the middle of a sentence or thought
-- the picture is black, or the framing cuts off the person who is talking or shows an empty part of the room
+- the picture is black, or the framing cuts off the person who is talking, shows an empty part of the room, or cuts off a slide or a picture that should be read
 - the title does not fit what is said
 
-Do not report matters of taste. You can only fix a clip once, so give the best correction right away. Allowed corrections: "from" and "to" (line numbers), "title", and "framing" ("center" for the middle of the picture, "follow" to follow the speaker). The clip must stay {min_s} to {max_s} seconds long.
+Do not report matters of taste. You can only fix a clip once, so give the best correction right away. Allowed corrections: "from" and "to" (line numbers), "title", and "framing" ("center" for the middle of the picture, "follow" to follow the speaker and show slides whole, "whole" for the whole picture all the time). The clip must stay {min_s} to {max_s} seconds long.
 
 Answer with this JSON, one entry per clip. "problem" is one short sentence for the person:
 {{"clips": [{{"id": "c1", "ok": true}}, {{"id": "c2", "ok": false, "problem": "It stopped before the answer was finished", "to": 41}}]}}"""
@@ -349,8 +349,8 @@ def read_check(answer: dict, clips: list[dict], rows: list[dict], duration: floa
                     if g.get("title"):
                         fix["title"] = clean_title(str(g["title"]))
                 if g.get("framing"):
-                    if g["framing"] not in ("center", "follow"):
-                        raise ValueError('"framing" must be "center" or "follow".')
+                    if g["framing"] not in ("center", "follow", "whole"):
+                        raise ValueError('"framing" must be "center", "follow" or "whole".')
                     fix["framing"] = g["framing"]
         except ValueError as exc:
             wrong.append(f"{cid}: {exc}")

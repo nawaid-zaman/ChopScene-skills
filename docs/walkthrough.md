@@ -80,10 +80,10 @@ Click **Edit** under a clip.
 | Part | What you can do |
 |---|---|
 | **Title** | Change it, let Claude write a new one, or hide it |
+| **Captions** | Switch them off, or click **Re-subtitle** to write them again with a more accurate model |
 | **Trim** | Move the start or the end |
 | **Design** | Give this clip another look |
-| **Captions** | Switch them off, or click **Re-subtitle** to write them again with a more accurate model |
-| **Framing** | **Follow the speaker**, **Centre**, or **Custom** to move the picture yourself |
+| **Framing** | **Follow the speaker**, **Centre**, **Whole picture** for slides, or **Custom** to move the picture yourself |
 | **AI upscale** | Sharper edges for blocky videos in 360p or 480p. Optional: download it once in Settings. It needs 4 GB of free memory. |
 
 Click **Apply & re-render** to make the clip again.
@@ -130,6 +130,7 @@ Click **Settings** at the bottom left.
 - **Try another clip length** if the clips feel cut off or too long.
 - **Use a good source.** 1080p gives sharper clips than 360p.
 - **Names spelled wrong in the captions?** Click **Re-subtitle** and choose a bigger model.
+- **A slide is cut off?** ChopScene shows slides and pictures whole when nobody is in them. If one is missed, for example because it has a photo of a person, open **Framing**, choose **Custom**, go to that moment and click **Whole picture from here**.
 - **Wrong person in the picture?** Open **Framing**, choose **Custom** and drag the window to the right place.
 
 ## If something goes wrong

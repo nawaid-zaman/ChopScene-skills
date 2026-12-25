@@ -4,7 +4,8 @@ For the designs that crop a landscape video down to a portrait window, this work
 at every moment of a clip and returns it as a few crop keyframes:
 
     {"t": seconds in the source video, "x": where the window is centred (0 = left edge, 1 = right edge),
-     "g": seconds the window takes to glide there (0 = jump at once)}
+     "g": seconds the window takes to glide there (0 = jump at once),
+     "w": 1 when the WHOLE picture is shown from here until the next key (nobody is in the picture: a slide, a photo)}
 
 How it works, all by code:
   1. Camera cuts are found with ffmpeg's scene detector, to the exact frame, so the crop jumps with the picture.
@@ -51,6 +52,15 @@ GHOST = 4                  # samples (~0.5 s) a lost face is held in place befor
 MIN_RUN = 9                # a new speaker must hold for this many samples (~1.1 s) before the window moves to them
 DEAD_ZONE = 0.17           # fraction of the window width the speaker may drift before the window follows
 SETTLE = 0.35              # seconds the speaker must stay outside the zone before the window follows
+
+# showing the whole picture while nobody is in it (a slide, a photo, an animation)
+EMPTY_SHARE = 0.15         # a camera shot with a face in at most this share of its samples counts as "nobody there"
+WHOLE_MIN = 1.0            # seconds without anybody, between camera cuts, before the whole picture is shown
+WHOLE_MIN_SOFT = 2.5       # the same inside one shot (a slide that fades in): longer, the speaker may just look away
+WHOLE_JOIN = 0.6           # two such parts closer together than this become one
+WHOLE_FADE = 0.4           # seconds the change takes when it is not at a camera cut
+SMALL_FACE = 0.04          # a face narrower than this share of the picture is not a speaker (tiny people in an animation)
+SAME_PICTURE = 0.75        # how alike two frames are (1 = the same) when the speaker only turned away
 
 
 # --------------------------------------------------------------------------- #
@@ -444,6 +454,70 @@ def _shot_keys(shot: list[dict], shot_start: float, shot_end: float, prev_x: flo
     return keys
 
 
+def _seen(s: dict, small: float = 0.0) -> bool:
+    """Is a face really found in this sample: not one that is only held in place for a moment, and not narrower than `small`?"""
+    return any(not f.get("ghost") and f["box"][2] >= small for f in s["faces"])
+
+
+def _alike(a: np.ndarray | None, b: np.ndarray | None) -> float:
+    """How alike two tiny frames are: 1 the same picture, around 0 a different one."""
+    if a is None or b is None:
+        return 0.0
+    a, b = a - a.mean(), b - b.mean()
+    return float((a * b).mean() / (a.std() * b.std() + 1.0))
+
+
+def find_whole(shots: list[list[dict]], bounds: list[tuple[float, float]], small: float = 0.0) -> list[dict]:
+    """The parts where nobody is in the picture, so all of it should be shown:
+    [{"a": from, "b": to, "ga": seconds the change takes at the start, "gb": and at the end}]. Faces narrower than `small` (in pixels of the samples) do not count."""
+    parts: list[dict] = []
+    for sh, (s0, s1) in zip(shots, bounds):
+        if not sh:
+            continue
+        seen = [_seen(s, small) for s in sh]
+        if sum(seen) <= EMPTY_SHARE * len(sh):
+            parts.append({"a": s0, "b": s1, "ga": 0.0, "gb": 0.0})
+            continue
+        k = 0
+        while k < len(sh):                                   # a long stretch without a face inside one shot
+            if seen[k]:
+                k += 1
+                continue
+            j = k
+            while j < len(sh) and not seen[j]:
+                j += 1
+            a, b = s0 if k == 0 else sh[k]["t"], s1 if j == len(sh) else sh[j]["t"]
+            if b - a >= WHOLE_MIN_SOFT:
+                middle = sh[(k + j) // 2].get("tiny")
+                # a second before and after, because right beside it a slide that fades in is already half there
+                beside = ([sh[max(0, k - int(FPS))].get("tiny")] if k else []) + ([sh[min(len(sh) - 1, j + int(FPS))].get("tiny")] if j < len(sh) else [])
+                if all(_alike(middle, n) < SAME_PICTURE for n in beside):    # else the speaker is still there, turned away
+                    parts.append({"a": a, "b": b, "ga": 0.0 if k == 0 else WHOLE_FADE, "gb": 0.0 if j == len(sh) else WHOLE_FADE})
+            k = j
+    joined: list[dict] = []
+    for p in parts:
+        if joined and p["a"] - joined[-1]["b"] < WHOLE_JOIN:
+            joined[-1].update(b=p["b"], gb=p["gb"])
+        else:
+            joined.append(dict(p))
+    return [p for p in joined if p["b"] - p["a"] >= WHOLE_MIN]
+
+
+def add_whole(keys: list[dict], parts: list[dict], end: float) -> list[dict]:
+    """Put "show the whole picture" keys into the window's keys. After each part the window is where it would have been."""
+    for p in parts:
+        a, b = p["a"], p["b"]
+        before = [k for k in keys if k["t"] < a - 1e-3]
+        inside = [k for k in keys if a - 1e-3 <= k["t"] <= b + 1e-3]
+        after = [k for k in keys if k["t"] > b + 1e-3]
+        x = before[-1]["x"] if before else inside[0]["x"] if inside else 0.5
+        keys = before + [{"t": round(a, 3), "x": x, "g": p["ga"], "w": 1}]
+        if b < end - 0.05:
+            keys.append({"t": round(b, 3), "x": inside[-1]["x"] if inside else x, "g": p["gb"]})
+        keys += after
+    return keys
+
+
 def analyse(src: str, info: dict, start: float, end: float, engine: str = "yunet",
             on_progress: Callable[[float], None] | None = None, threads: int | None = None,
             keep_samples: bool = True) -> dict:
@@ -487,7 +561,8 @@ def analyse(src: str, info: dict, start: float, end: float, engine: str = "yunet
             det_time += time.time() - d0
             gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY) if engine == "yunet" else None   # mediapipe reads the lips from landmarks
             tracked = follower.update(faces, gray, i)
-            shots[k].append({"t": t, "faces": tracked})
+            tiny = cv2.resize(frame, (32, 18), interpolation=cv2.INTER_AREA).astype(np.float32).mean(axis=2)
+            shots[k].append({"t": t, "faces": tracked, "tiny": tiny})
             n_faces += 1 if tracked else 0
             n_frames += 1
             if on_progress and i % 8 == 0:
@@ -511,6 +586,9 @@ def analyse(src: str, info: dict, start: float, end: float, engine: str = "yunet
         prev_x = keys[-1]["x"]
         picks = [s.get("pick") for s in sh if s.get("pick") is not None]
         switches += sum(1 for a, b in zip(picks, picks[1:]) if a != b)
+    bounds = [(s0, cuts[n] if n < len(cuts) else end) for n, s0 in enumerate(shot_starts)]
+    parts = find_whole(shots, bounds, SMALL_FACE * fw)
+    keys = add_whole(keys, parts, end)
     samples = []
     if keep_samples:
         for sh, k in zip(shots, range(len(shots))):
@@ -523,7 +601,7 @@ def analyse(src: str, info: dict, start: float, end: float, engine: str = "yunet
     return {**base, "keys": keys, "cuts": [round(c, 3) for c in cuts], "samples": samples,
             "seconds": round(seconds, 2),
             "stats": {"frames": n_frames, "frames_with_face": n_faces, "shots": len(shots), "cuts": len(cuts),
-                      "keys": len(keys), "speaker_switches": switches,
+                      "keys": len(keys), "speaker_switches": switches, "whole": len(parts),
                       "detect_ms_per_frame": round(1000 * det_time / max(1, n_frames), 1)}}
 
 
@@ -543,17 +621,73 @@ def ease(r: float) -> float:
 
 def normalise_keys(keys: list[dict]) -> list[dict]:
     """Sorted, with each glide shortened so it finishes before the next key starts."""
-    ks = sorted(({"t": float(k["t"]), "x": float(k["x"]), "g": max(0.0, float(k.get("g", 0.0)))} for k in keys),
-                key=lambda k: k["t"])
+    ks = sorted(({"t": float(k["t"]), "x": float(k["x"]), "g": max(0.0, float(k.get("g", 0.0))),
+                  **({"w": 1} if k.get("w") else {})} for k in keys), key=lambda k: k["t"])
     for a, b in zip(ks, ks[1:]):
         a_g = a["g"]
         a["g"] = min(a_g, max(0.0, b["t"] - a["t"]))
     return ks
 
 
+def slice_keys(keys: list[dict]) -> list[dict]:
+    """Only the window's own movement. While the whole picture is shown the window waits where it was, and it is
+    already at its next place when the whole picture goes away."""
+    ks = normalise_keys(keys)
+    if not any(k.get("w") for k in ks):
+        return ks
+    out: list[dict] = []
+    x = next((k["x"] for k in ks if not k.get("w")), 0.5)
+    hidden: float | None = None                              # since when the whole picture covers the window
+    for k in ks:
+        if k.get("w"):
+            if not out:
+                out.append({"t": k["t"], "x": x, "g": 0.0})
+            if hidden is None:
+                hidden = k["t"] + k["g"]
+            continue
+        if hidden is not None:
+            k = {"t": max(hidden, k["t"] - 0.05), "x": k["x"], "g": 0.0}
+            hidden = None
+        out.append(k)
+    return out
+
+
+def whole_spans(keys: list[dict], start: float, duration: float) -> list[tuple[float, float, float, float]]:
+    """When the whole picture is shown during a clip: (from, to, fade in, fade out), in seconds from the clip's start.
+    `to` is where the fade out begins. A fade of 0 means the change happens at once."""
+    ks = normalise_keys(keys)
+    out: list[tuple[float, float, float, float]] = []
+    i = 0
+    while i < len(ks):
+        if not ks[i].get("w"):
+            i += 1
+            continue
+        j = i
+        while j < len(ks) and ks[j].get("w"):
+            j += 1
+        a, b = ks[i]["t"] - start, ks[j]["t"] - start if j < len(ks) else duration
+        fade_in = min(ks[i]["g"], WHOLE_FADE)
+        fade_out = min(ks[j]["g"], WHOLE_FADE) if j < len(ks) else 0.0
+        if b > 0.02 and a < duration - 0.02:
+            if a <= 0.02:
+                a, fade_in = 0.0, 0.0
+            if b >= duration - 0.02:
+                b, fade_out = duration, 0.0
+            out.append((round(a, 3), round(b, 3), round(fade_in, 3) if fade_in > 0.04 else 0.0,
+                        round(fade_out, 3) if fade_out > 0.04 else 0.0))
+        i = j
+    return out
+
+
+def only_whole(keys: list[dict], start: float, duration: float) -> bool:
+    """Is the whole picture shown from the first to the last moment of the clip?"""
+    spans = whole_spans(keys, start, duration)
+    return len(spans) == 1 and spans[0][0] <= 0.02 and spans[0][1] >= duration - 0.02
+
+
 def window_center(keys: list[dict], t: float, cw_frac: float) -> float:
     """Where the window is centred (0..1 of the picture width) at source time `t`."""
-    ks = normalise_keys(keys)
+    ks = slice_keys(keys)
     if not ks:
         return 0.5
     pos = [clamp_center(k["x"], cw_frac) for k in ks]

@@ -748,11 +748,19 @@ async function refreshNow() {
 }
 
 /* ---------------------------------------------------------------- framing: where the portrait window sits */
+/* Is the whole picture shown at this moment (a point that says so, until the next point)? */
+function wholeAt(keys, t) {
+  let on = false;
+  for (const k of [...keys].sort((a, b) => a.t - b.t)) { if (k.t > t + 0.001) break; on = !!k.w; }
+  return on;
+}
 /* Same maths as window_center() in app/tracking.py, so what the editor shows is what gets rendered. */
 function windowCenter(keys, t, cw) {
-  const ks = keys.map(k => ({ t: +k.t, x: +k.x, g: Math.max(0, +k.g || 0) })).sort((a, b) => a.t - b.t);
+  const all = keys.map(k => ({ t: +k.t, x: +k.x, g: Math.max(0, +k.g || 0), w: k.w })).sort((a, b) => a.t - b.t);
+  for (let i = 0; i < all.length - 1; i++) all[i].g = Math.min(all[i].g, Math.max(0, all[i + 1].t - all[i].t));
+  all.forEach((k, i) => { if (i && all[i - 1].w && !k.w) k.g = 0; });          // it waits behind the whole picture, already in place
+  const ks = all.filter(k => !k.w);
   if (!ks.length) return 0.5;
-  for (let i = 0; i < ks.length - 1; i++) ks[i].g = Math.min(ks[i].g, Math.max(0, ks[i + 1].t - ks[i].t));
   const half = Math.min(0.5, cw / 2), clamp = x => Math.min(Math.max(x, half), 1 - half);
   const pos = ks.map(k => clamp(k.x));
   let v = pos[0];
@@ -811,13 +819,15 @@ function framingEditor(d, clip, j, st, onChange) {
   const absT = () => st.start + fr.t;
   const sorted = () => fr.keys.sort((a, b) => a.t - b.t);
   const near = () => fr.keys.find(k => Math.abs(k.t - absT()) < 0.2);
+  const whole = () => fr.mode === 'whole' || (fr.mode !== 'center' && wholeAt(fr.keys, fr.mode === 'manual' && near() ? Math.max(near().t, absT()) : absT()));
   const mark = () => { fr.dirty = true; onChange && onChange(); };
 
   function currentCenter() {
     return fr.mode === 'center' || !fr.keys.length ? 0.5 : windowCenter(fr.keys, absT(), cwFrac());
   }
   function paintWin() {
-    const cw = cwFrac(), c = currentCenter();
+    const all = whole(), cw = all ? 1 : cwFrac(), c = all ? 0.5 : currentCenter();
+    win.classList.toggle('all', all);
     const left = Math.min(Math.max(c - cw / 2, 0), 1 - cw);
     win.style.left = (left * 100) + '%'; win.style.width = (cw * 100) + '%';
     dimL.style.left = '0'; dimL.style.width = (left * 100) + '%';
@@ -842,6 +852,11 @@ function framingEditor(d, clip, j, st, onChange) {
   function paintMarks() {
     marks.replaceChildren();
     const pos = t => ((t - st.start) / len() * 100) + '%';
+    if (fr.mode !== 'center') sorted().forEach((k, i) => {                 // bars where the whole picture is shown
+      if (!k.w) return;
+      const a = Math.max(st.start, k.t), b = Math.min(st.end, i + 1 < fr.keys.length ? fr.keys[i + 1].t : st.end);
+      if (b > a) marks.append(h('i', { class: 'frm-whole', title: 'Whole picture', style: { left: pos(a), width: ((b - a) / len() * 100) + '%' } }));
+    });
     for (const c of fr.cuts) if (c > st.start && c < st.end) marks.append(h('i', { class: 'frm-mark cut', title: 'Camera cut', style: { left: pos(c) } }));
     for (const k of fr.keys) if (k.t >= st.start && k.t <= st.end) marks.append(h('i', { class: 'frm-mark key', title: 'Framing point', style: { left: pos(k.t) },
       onclick: () => { fr.t = Math.max(0, Math.min(len(), k.t - st.start)); scrub.value = fr.t; paintWin(); paintPoint(); loadFrame(); } }));
@@ -850,32 +865,37 @@ function framingEditor(d, clip, j, st, onChange) {
     pointRow.replaceChildren();
     if (fr.mode !== 'manual' || !canCrop()) return;
     const k = near();
+    const set = (g, w) => { k.g = g; if (w) k.w = 1; else delete k.w; mark(); paintWin(); paintMarks(); paintPoint(); paintNote(); };
     if (k) {
       pointRow.append(
-        h('button', { class: 'chip' + (k.g > 0.04 ? ' on' : ''), title: 'Glide to this position', onclick: () => { k.g = 0.6; mark(); paintWin(); paintPoint(); } }, 'Smooth'),
-        h('button', { class: 'chip' + (k.g <= 0.04 ? ' on' : ''), title: 'Jump to this position at once', onclick: () => { k.g = 0; mark(); paintWin(); paintPoint(); } }, 'Jump'),
+        h('button', { class: 'chip' + (!k.w && k.g > 0.04 ? ' on' : ''), title: 'Glide to this position', onclick: () => set(0.6) }, 'Smooth'),
+        h('button', { class: 'chip' + (!k.w && k.g <= 0.04 ? ' on' : ''), title: 'Jump to this position at once', onclick: () => set(0) }, 'Jump'),
+        h('button', { class: 'chip' + (k.w ? ' on' : ''), title: 'Show the whole picture from here until the next point', onclick: () => set(0, true) }, 'Whole picture'),
         h('button', { class: 'chip', onclick: () => { fr.keys = fr.keys.filter(x => x !== k); if (!fr.keys.length) { fr.mode = 'center'; paintMode(); } mark(); paintAll(); } }, 'Remove point'));
-    } else pointRow.append(h('span', { class: 'hint', style: { margin: 0 } }, 'Drag the window to add a point here.'));
+    } else pointRow.append(h('span', { class: 'hint', style: { margin: 0 } }, 'Drag the window to add a point here, or'),
+      h('button', { class: 'chip', title: 'Show the whole picture from here until the next point', onclick: addWhole }, 'Whole picture from here'));
   }
   function paintNote() {
     const eng = fr.engine ? NAMES[fr.engine] || fr.engine : null;
     let txt;
     if (!engines.length) txt = 'Following the speaker needs a face detector, and none is installed. You can still place the window by hand.';
     else if (fr.busy) txt = 'Looking at the video for faces and who is speaking. This takes a few seconds.';
+    else if (fr.mode === 'whole') txt = 'The whole picture is shown on a blurred background for the whole clip.';
     else if (fr.mode === 'center') txt = 'The middle of the picture is used for the whole clip.';
     else if (fr.mode === 'manual') txt = `Your own framing, ${fr.keys.length} point${fr.keys.length === 1 ? '' : 's'}. Drag the window over the picture at any moment to add or move a point.`;
     else if (fr.error) txt = 'The speaker could not be found (' + fr.error + '). The middle of the picture is used.';
     else if (!fr.analysed) txt = 'The speaker is found automatically when the clip is rendered. Press “Find the speaker” to see it now.';
     else {
-      const moves = Math.max(0, fr.keys.length - 1), cuts = fr.cuts.length;
+      const moves = Math.max(0, fr.keys.length - 1), cuts = fr.cuts.length, slides = fr.keys.filter(k => k.w).length;
       txt = `Found by ${eng || 'the face detector'}: ${moves} move${moves === 1 ? '' : 's'}` + (fr.info ? `, ${cuts} camera cut${cuts === 1 ? '' : 's'}, ${fr.info.seconds} s` : '') +
+        (slides ? `. In ${slides} part${slides === 1 ? '' : 's'} nobody is in the picture, so all of it is shown (the bar${slides === 1 ? "" : "s"} above the slider)` : '') +
         '. Amber boxes show the face being followed. Drag the window to take over by hand.';
     }
     note.textContent = txt;
   }
   function paintMode() {
     const mk = (id, label, sub) => h('button', { class: fr.mode === id ? 'on' : '', disabled: fr.busy || (id === 'auto' && !engines.length), onclick: () => pick(id) }, label, h('i', {}, sub));
-    modeSeg.replaceChildren(mk('auto', 'Follow the speaker', 'Automatic'), mk('center', 'Centre', 'Fixed'), mk('manual', 'Custom', 'Your points'));
+    modeSeg.replaceChildren(mk('auto', 'Follow the speaker', 'Automatic'), mk('center', 'Centre', 'Fixed'), mk('whole', 'Whole picture', 'For slides'), mk('manual', 'Custom', 'Your points'));
   }
   function paintAll() {
     const ok = canCrop();
@@ -891,12 +911,19 @@ function framingEditor(d, clip, j, st, onChange) {
     const cw = cwFrac(), x = Math.min(Math.max(cx, cw / 2), 1 - cw / 2);
     if (fr.mode !== 'manual') {
       if (fr.mode === 'auto' && fr.keys.length) fr.autoKeys = JSON.parse(JSON.stringify(fr.keys));
-      if (fr.mode === 'center') fr.keys = [];
+      if (fr.mode === 'center' || fr.mode === 'whole') fr.keys = [];
       fr.mode = 'manual'; paintMode();
     }
     let k = near();
-    if (k) k.x = +x.toFixed(4);
+    if (k) { k.x = +x.toFixed(4); delete k.w; }
     else { k = { t: +absT().toFixed(2), x: +x.toFixed(4), g: fr.t < 0.05 || !fr.keys.length ? 0 : 0.6 }; fr.keys.push(k); sorted(); }
+    mark(); paintMarks(); paintWin(); paintPoint(); paintNote();
+  }
+  function addWhole() {                                       // custom points: the whole picture from this moment on
+    let t = absT();
+    const cut = fr.cuts.find(c => Math.abs(c - t) < 0.25);    // a camera cut right here: change exactly with it
+    if (cut) t = cut;
+    fr.keys.push({ t: +t.toFixed(3), x: +currentCenter().toFixed(4), g: 0, w: 1 }); sorted();
     mark(); paintMarks(); paintWin(); paintPoint(); paintNote();
   }
   let dragging = false;
@@ -919,7 +946,7 @@ function framingEditor(d, clip, j, st, onChange) {
   function pick(id) {
     if (fr.busy || fr.mode === id) return;
     if (fr.mode === 'manual') fr.manualKeys = JSON.parse(JSON.stringify(fr.keys));        // remember hand-made points
-    if (id === 'center') { if (fr.mode === 'auto') fr.autoKeys = JSON.parse(JSON.stringify(fr.keys)); fr.mode = 'center'; fr.keys = []; mark(); }
+    if (id === 'center' || id === 'whole') { if (fr.mode === 'auto') fr.autoKeys = JSON.parse(JSON.stringify(fr.keys)); fr.mode = id; fr.keys = []; mark(); }
     else if (id === 'manual') {
       if (fr.mode === 'auto') fr.autoKeys = JSON.parse(JSON.stringify(fr.keys));
       fr.mode = 'manual';
@@ -937,7 +964,7 @@ function framingEditor(d, clip, j, st, onChange) {
     node,
     get dirty() { return fr.dirty; },
     update() { paintAll(); loadFrame(); },
-    payload() { return { mode: fr.mode, keys: fr.mode === 'center' ? [] : fr.keys, engine: fr.engine }; },
+    payload() { return { mode: fr.mode, keys: fr.mode === 'center' || fr.mode === 'whole' ? [] : fr.keys, engine: fr.engine }; },
   };
 }
 
@@ -1096,12 +1123,6 @@ function openDrawer(d) {
     try { await api(`/api/jobs/${j.id}/clips/${d.cid}/retitle`, { method: 'POST' }); toast('Writing a new title…'); refreshNow(); } catch (e) { toast(e.message, true); }
   } }, 'Write a new one with AI') : null), titleInp,
     d.mode === 'edit' ? titleSwitch : null));
-  body.append(h('div', {}, h('div', { class: 'lab' }, d.mode === 'edit' ? 'Trim' : 'Time range'), h('div', { class: 'trim' }, ts.node, te.node), durEl,
-    h('div', { class: 'hint', style: { marginTop: '8px' } }, 'Type seconds or m:ss. The source video is ' + fmtTime(dur) + ' long.')));
-  body.append(h('div', {}, h('div', { class: 'lab' }, 'Design'), fmts));
-  if (fr) body.append(fr.node);
-  if (d.mode === 'edit') body.append(aiBox);
-
   if (d.mode === 'edit') {
     const wm = h('select', {}, S.cfg.whisper_models.map(m => h('option', { value: m.id, selected: m.id === 'medium' }, `${m.label} · ${m.hint}`)));
     body.append(h('div', {}, h('div', { class: 'lab' }, 'Captions'), capsSwitch,
@@ -1110,8 +1131,16 @@ function openDrawer(d) {
         catch (e) { toast(e.message, true); }
       } }, 'Re-subtitle')),
       h('div', { class: 'hint' }, 'Transcribes just this clip again with a more accurate model, then re-renders it.')));
+  }
+  body.append(h('div', {}, h('div', { class: 'lab' }, d.mode === 'edit' ? 'Trim' : 'Time range'), h('div', { class: 'trim' }, ts.node, te.node), durEl,
+    h('div', { class: 'hint', style: { marginTop: '8px' } }, 'Type seconds or m:ss. The source video is ' + fmtTime(dur) + ' long.')));
+  body.append(h('div', {}, h('div', { class: 'lab' }, 'Design'), fmts));
+  if (fr) body.append(fr.node);
+
+  if (d.mode === 'edit') {
     body.append(h('div', {}, h('div', { class: 'lab' }, 'Trailing video'), trailSwitch));
     body.append(postBox(j, clip));
+    body.append(aiBox);
     body.append(h('div', {}, h('div', { class: 'lab' }, 'Download'), h('div', { class: 'dl' },
       h('a', { class: 'btn ghost', href: `/api/jobs/${j.id}/clips/${d.cid}/download`, html: ICON.download + ' Finished clip' }),
       h('a', { class: 'btn ghost', href: `/api/jobs/${j.id}/clips/${d.cid}/download?raw=true`, html: ICON.download + ' Raw cut' }),

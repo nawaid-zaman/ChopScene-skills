@@ -587,7 +587,7 @@ class CropBody(BaseModel):
 
 @app.put("/api/jobs/{jid}/clips/{cid}/crop")
 def set_crop(jid: str, cid: str, body: CropBody):
-    """Change how this clip is framed (centre / follow the speaker / your own points) and render it again."""
+    """Change how this clip is framed (centre / whole picture / follow the speaker / your own points) and render it again."""
     _made(jid)
     try:
         jobs.set_crop(jid, cid, body.mode, body.keys, body.engine)
@@ -679,7 +679,7 @@ class ClipEdit(BaseModel):
     show_title: bool | None = None   # true/false = this clip's own switch; null = follow the project
     captions: bool | None = None     # same idea for captions
     outro: bool | None = None        # same idea for the trailing video
-    crop: dict | None = None         # {"mode": "auto" | "center" | "manual", "keys": [...], "engine": ...}
+    crop: dict | None = None         # {"mode": "auto" | "center" | "whole" | "manual", "keys": [...], "engine": ...}
     ai_upscale: bool | None = None   # enlarge this clip's picture with the AI upscaler (optional download)
 
 

@@ -97,6 +97,7 @@ You do not need the page. You can also work in the chat:
 - **Claude finds the moments** that make sense on their own.
 - **Claude checks the result** and corrects a bad clip once.
 - **Follows the speaker**, so the person talking stays in the picture.
+- **Shows slides whole** when nobody is in the picture, then goes back to the speaker.
 - **Captions and titles**, which you can switch off.
 - **Post text** with hashtags, and a **subtitle file** for YouTube and video editors.
 - **YouTube links**, with a choice of quality.

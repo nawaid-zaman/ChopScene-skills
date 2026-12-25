@@ -706,7 +706,7 @@ def _check(jid: str) -> None:
             if fix:
                 c.update({k: fix[k] for k in ("start", "end", "title") if k in fix})
                 if "framing" in fix:
-                    c["crop"] = {"mode": "center", "keys": []} if fix["framing"] == "center" else {"mode": "auto", "engine": None, "keys": [], "range": None}
+                    c["crop"] = {"mode": fix["framing"], "keys": []} if fix["framing"] in ("center", "whole") else {"mode": "auto", "engine": None, "keys": [], "range": None}
                 c.update(status="queued", message="Waiting", progress=0.0, stale=True)
                 again.append(c["id"])
     mutate(jid, store)
@@ -739,6 +739,8 @@ def outro_on(job: dict, clip: dict) -> bool:
 def crop_keys_for(clip: dict) -> list[dict]:
     """Where the portrait window sits during this clip ([] = the plain centred crop)."""
     c = clip.get("crop")
+    if c and c.get("mode") == "whole":
+        return [{"t": 0.0, "x": 0.5, "g": 0.0, "w": 1}]          # the whole picture, from the first moment to the last
     return [] if not c or c.get("mode") == "center" else list(c.get("keys") or [])
 
 
@@ -791,11 +793,21 @@ def ensure_crop(jid: str, cid: str, *, fmt: str | None = None, govern: bool = Fa
         mutate(jid, lambda j: _clip(j, cid).update(crop=crop))
 
 
+def _shows_all(clip: dict, fmt: str) -> bool:
+    """Does this clip show the whole picture from start to end in a design that normally cuts a window out?"""
+    return fmt in render.CROPPING and tracking.only_whole(crop_keys_for(clip), clip["start"], clip["end"] - clip["start"])
+
+
+WHOLE_NO_AI = "This clip shows the whole picture, and that part always uses the normal picture."
+
+
 def ai_plan(jid: str, cid: str, fmt: str | None = None) -> dict:
     """Would AI upscaling help this clip in this design, and how long would it take on this computer?"""
     job = get(jid)
     clip = _clip(job, cid)
     p = upscale.plan(_source_info(job, jid), fmt or clip["format"], clip["end"] - clip["start"], render.CROPPING)
+    if p["useful"] and _shows_all(clip, fmt or clip["format"]):
+        p.update(useful=False, reason=WHOLE_NO_AI)
     p.update(upscale.memory())
     p["cached"] = bool(clip.get("ai") and (job_dir(jid) / "clips" / upscale.cache_name(cid)).exists())
     return p
@@ -823,11 +835,15 @@ def ensure_enlarged(jid: str, cid: str, on_progress=None) -> dict | None:
         why = "The AI upscaler is not installed."
     elif not p["useful"]:
         why = p.get("reason")
+    elif _shows_all(clip, clip["format"]):
+        why = WHOLE_NO_AI
     if why:
         mutate(jid, lambda j: _clip(j, cid).update(ai_error=why))
         return None
     reg, scale, model = p["region"], p["scale"], p["model"]
     keys = crop_keys_for(clip) if reg["kind"] == "window" else []
+    if any(k.get("w") for k in keys):
+        keys = tracking.slice_keys(keys)       # the parts that show the whole picture use the source, not this slice
     key = _ai_key(job, clip, reg, scale, model, keys)
     ai = clip.get("ai")
     if ai and ai.get("key") == key and path.exists():
@@ -1341,18 +1357,18 @@ def _clean_keys(job: dict, keys: list) -> list[dict]:
             raise ValueError("A framing point is not valid.")
         if not (0 <= t <= dur + 0.01 and 0 <= x <= 1 and 0 <= g <= 5):
             raise ValueError("A framing point is outside the video or the picture.")
-        out.append({"t": round(t, 3), "x": round(x, 4), "g": round(g, 2)})
+        out.append({"t": round(t, 3), "x": round(x, 4), "g": round(g, 2), **({"w": 1} if k.get("w") else {})})
     return sorted(out, key=lambda k: k["t"])
 
 
 def _crop_value(job: dict, mode: str, keys: list | None, engine: str | None, rng: list[float]) -> dict:
-    if mode not in ("center", "auto", "manual"):
+    if mode not in ("center", "whole", "auto", "manual"):
         raise ValueError("Unknown framing mode.")
     clean = _clean_keys(job, keys or [])
     if mode == "manual" and not clean:
         raise ValueError("Add at least one framing point.")
-    if mode == "center":
-        return {"mode": "center", "keys": []}
+    if mode in ("center", "whole"):
+        return {"mode": mode, "keys": []}
     if mode == "auto":
         return {"mode": "auto", "engine": engine, "keys": clean, "range": rng if clean else None}
     return {"mode": "manual", "keys": clean, "range": rng}
@@ -1360,7 +1376,7 @@ def _crop_value(job: dict, mode: str, keys: list | None, engine: str | None, rng
 
 def set_crop(jid: str, cid: str, mode: str, keys: list | None = None, engine: str | None = None) -> None:
     """Change how this clip is framed, then render it again.
-    mode: "center" (the middle), "auto" (follow the speaker; keys are found at render time when none are given),
+    mode: "center" (the middle), "whole" (all of the picture on a blurred background), "auto" (follow the speaker; keys are found at render time when none are given),
     "manual" (exactly these keys)."""
     job = get(jid)
     clip = _clip(job, cid)

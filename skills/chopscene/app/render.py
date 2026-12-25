@@ -217,7 +217,7 @@ def _window_expr(info: dict, total: float, win: float) -> str | None:
     f = info.get("focus")
     if not f or not f.get("keys") or total - win < 2:
         return None
-    ks = tracking.normalise_keys(f["keys"])
+    ks = tracking.slice_keys(f["keys"])
     start, dur = float(f["start"]), float(f["duration"])
     pos = [min(max(k["x"] * total - win / 2, 0.0), total - win) for k in ks]
     base = max([i for i, k in enumerate(ks) if k["t"] <= start + 1e-3] or [0])
@@ -293,6 +293,40 @@ def _fit_scale(info: dict, fw: int, fh: int) -> str:
     return f"scale={fw}:{fh}{_flags(info)}{_sharp(info, fw / max(1, info['width']))}"
 
 
+def _picture(info: dict, crop: str, w: int, h: int, top: int, bottom: int, out: str) -> list[str]:
+    """The picture of a cropping design, from [src] to [out], w x h big. `crop` cuts the window out of it.
+    While nobody is in the picture (a slide, a photo) the WHOLE picture is shown instead, on a blurred copy of itself,
+    placed between `top` and `bottom` so that captions do not cover it. [WHOLE] stands for the source video."""
+    spans = info.get("whole")
+    if not spans:
+        return [f"[src]{crop}[{out}]"]
+    full = info.get("original") or info                     # the source, also when an AI-enlarged slice is used
+    fw, fh = _fit(full["width"], full["height"], w, bottom - top)
+    x, y = (w - fw) // 2, min(max((h - fh) // 2, top), bottom - fh)
+    bw, bh = w // 8 * 2, h // 8 * 2
+    # the background: dark pictures keep their brightness, bright ones are dimmed so that white captions stand out
+    dim = "lutyuv=y=minval+0.04*(maxval-minval)+(val-minval)*(0.95-0.47*(val-minval)/(maxval-minval))"
+    always = len(spans) == 1 and spans[0][0] <= 0 and spans[0][1] >= info["length"] - 0.001
+    layer = "whole" if not always else out
+    g = ["[WHOLE]split[wa][wb]",
+         f"[wa]scale={bw}:{bh}:force_original_aspect_ratio=increase,crop={bw}:{bh},gblur=sigma=26,"
+         f"{dim},eq=saturation=1.2,scale={w}:{h}:flags=bicubic[wbg]",
+         f"[wb]{_fit_scale(full, fw, fh)}[wfg]"]
+    if always:
+        return ["[src]nullsink", *g, f"[wbg][wfg]overlay={x}:{y}[{out}]"]
+    soft = "".join(f",fade=t=in:st={a:.3f}:d={fi:.3f}:alpha=1:enable='between(t,{a:.3f},{a + fi + 0.04:.3f})'"
+                   for a, _, fi, _ in spans if fi)
+    soft += "".join(f",fade=t=out:st={b:.3f}:d={fo:.3f}:alpha=1:enable='between(t,{b:.3f},{b + fo + 0.04:.3f})'"
+                    for _, b, _, fo in spans if fo)
+
+    def edge(t: float) -> float:                             # just before the first frame (at 30 a second) after the cut
+        return round(t * 30) / 30 - 0.01
+    on = "+".join(f"between(t,{edge(a):.3f},{edge(b + fo):.3f})" for a, b, _, fo in spans)
+    return [f"[src]{crop}[cut]", *g,
+            f"[wbg][wfg]overlay={x}:{y}{',format=yuva420p' + soft if soft else ''}[{layer}]",
+            f"[cut][{layer}]overlay=0:0:enable='{on}'[{out}]"]
+
+
 # --------------------------------------------------------------------------- #
 # the six designs - each returns (filter graph ending in [base], extra inputs)
 # --------------------------------------------------------------------------- #
@@ -307,7 +341,8 @@ def _signature(ass, words, title, dur, info, captions):
     logo = brand.path("logo")
     g = [SRC,
          f"color=c=0x131313:s={W}x{H}:r=30[bg]",
-         f"[src]{_square_crop(info)},scale=940:940{_flags(info)}{_sharp(info, 940 / max(1, min(info['width'], info['height'])))}[fg]",
+         *_picture(info, f"{_square_crop(info)},scale=940:940{_flags(info)}"
+                         f"{_sharp(info, 940 / max(1, min(info['width'], info['height'])))}", 940, 940, 0, 940, "fg"),
          f"[bg][fg]overlay=70:640:shortest=1{'[t1]' if logo else '[base]'}"]
     if not logo:
         return ";".join(g), []
@@ -321,7 +356,7 @@ def _fullbleed(ass, words, title, dur, info, captions):
     title_event(ass, title, dur, _tags(8, 540, 104, "Arial", 58, outline=6, shadow=2), wrap=26)      # high up, to stay clear of the face
     if captions:
         caption_chunks(ass, words, _tags(2, 540, 1500, "Arial", 66, outline=6, shadow=2), max_dur=1.8, max_words=5)
-    g = [SRC, f"[src]{_cover_crop(info)}[base]"]
+    g = [SRC, *_picture(info, _cover_crop(info), W, H, 280, 1320, "base")]
     return ";".join(g), []
 
 
@@ -359,7 +394,8 @@ def _cinema(ass, words, title, dur, info, captions):
 def _creator(ass, words, title, dur, info, captions):
     if captions:
         caption_pop(ass, words, _tags(5, 540, 1210, "Impact", 118, bold=False, outline=9, shadow=4, extra="\\q2"))
-    g = [SRC, f"[src]{_cover_crop(info)},eq=brightness=-0.04[base]"]
+    # the big captions sit at 1210: a whole slide stays above them
+    g = [SRC, *_picture(info, f"{_cover_crop(info)},eq=brightness=-0.04", W, H, 120, 1108 if captions else H - 120, "base")]
     return ";".join(g), []
 
 
@@ -387,16 +423,25 @@ BUILDERS = {"signature": _signature, "fullbleed": _fullbleed, "blurframe": _blur
 # --------------------------------------------------------------------------- #
 def _compose(*, info: dict, start: float, end: float, title: str, words: list[dict], fmt: str, captions: bool,
              show_title: bool, workdir: Path, name: str, crop_keys: list[dict] | None = None,
-             enhance: str = "better") -> tuple[str, list, float]:
-    """Build the video filtergraph (ending in [vmain]) and any extra inputs for one design."""
+             enhance: str = "better", original: dict | None = None) -> tuple[str, list, float]:
+    """Build the video filtergraph (ending in [vmain]) and any extra inputs for one design.
+    `original` is the source video's own size when the first input is an AI-enlarged slice of it; the source is then
+    the input after the extra ones."""
     if fmt not in BUILDERS:
         fmt = "signature"
     dur = end - start
     info = {**info, "enhance": enhance if enhance in ENHANCE else "better"}
     if crop_keys:
-        info = {**info, "focus": {"keys": crop_keys, "start": start, "duration": dur}}
+        info = {**info, "length": dur, "original": original, "whole": tracking.whole_spans(crop_keys, start, dur)}
+        if not original:                    # an enlarged slice was already cut out where the speaker is
+            info["focus"] = {"keys": crop_keys, "start": start, "duration": dur}
     ass = Ass()
     graph, extra = BUILDERS[fmt](ass, rel_words(words, start, end), title if show_title else "", dur, info, captions)
+    if "[WHOLE]" in graph:                  # the whole picture always comes from the source itself
+        if original:
+            graph = graph.replace("[WHOLE]", f"[{1 + len(extra)}:v]setsar=1,fps=30,", 1)
+        else:
+            graph = graph.replace("[src]", "[both];[both]split[src][full]", 1).replace("[WHOLE]", "[full]", 1)
     if ass.events:
         ass_name = f"{name}.ass"
         (workdir / ass_name).write_text(ass.render(), encoding="utf-8")
@@ -428,12 +473,13 @@ def render_clip(*, src: str, info: dict, start: float, end: float, title: str, w
     """`enlarged` = {"path", "width", "height"}: a video of the part of the picture the design uses, already enlarged
     by the AI upscaler. It then replaces the source picture (the sound still comes from the source)."""
     workdir.mkdir(parents=True, exist_ok=True)
+    original = None
     if enlarged:
+        original = dict(info)
         info = {**info, "width": enlarged["width"], "height": enlarged["height"]}
-        crop_keys = None            # the slice was already cut out where the speaker is
     graph, extra, dur = _compose(info=info, start=start, end=end, title=title, words=words, fmt=fmt,
                                  captions=captions, show_title=show_title, workdir=workdir, name=clip_id,
-                                 crop_keys=crop_keys, enhance=enhance)
+                                 crop_keys=crop_keys, enhance=enhance, original=original)
 
     a_in = 0 if not enlarged else 1 + len(extra)               # which input carries the sound
     graph += (f";[{a_in}:a]{even_sound(src, start, dur)}aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo[a0]" if info["has_audio"]
