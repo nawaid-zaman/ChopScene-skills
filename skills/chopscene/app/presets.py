@@ -331,10 +331,11 @@ def _path(curves: list, sx: float, sy: float, dx: float, dy: float, fine: int = 
 # --------------------------------------------------------------------------- #
 # pictures
 # --------------------------------------------------------------------------- #
-def shade(start: float, alpha: float, src: str, out: str) -> str:
-    """Darken the lower part of the picture: from `start` (a part of the height) down to `alpha` a third further.
+def shade(start: float, alpha: float, src: str, out: str, color: str = "0,0,0", ramp: float = 0.32) -> str:
+    """Darken the lower part of the picture: from `start` (a part of the height) down to `alpha` a third further (`ramp`).
     It is one still picture, worked out once, that stays on screen."""
-    return (f"color=c=black:s=2x{H}:r=30:d=0.03,format=rgba,geq=r=0:g=0:b=0:a='255*{alpha}*clip((Y/{H}-{start})/0.32,0,1)',"
+    red, green, blue = color.split(",")
+    return (f"color=c=black:s=2x{H}:r=30:d=0.03,format=rgba,geq=r={red}:g={green}:b={blue}:a='255*{alpha}*clip((Y/{H}-{start})/{ramp},0,1)',"
             f"scale={W}:{H}:flags=neighbor,format=yuva420p[{out}s];[{src}][{out}s]overlay=0:0[{out}]")
 
 
@@ -501,3 +502,9 @@ def _letterwindow(ass, words, title, dur, info, captions):
 
 
 BUILDERS = {"highlighter": _highlighter, "wavecut": _wavecut, "letterwindow": _letterwindow}
+
+from . import presets_captions  # noqa: E402  (it uses the tools above)
+
+PRESETS[1:1] = presets_captions.PRESETS
+NO_TITLE |= presets_captions.NO_TITLE
+BUILDERS.update(presets_captions.BUILDERS)
