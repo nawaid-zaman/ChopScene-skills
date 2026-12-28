@@ -27,7 +27,7 @@ import zipfile
 from pathlib import Path
 from typing import Callable
 
-from . import cancel, config
+from . import cancel, config, render
 from .ffutil import NO_WINDOW, probe, run_ffmpeg
 from .resources import GB, governor
 
@@ -273,17 +273,18 @@ def run_benchmark(model: str, video: str | None = None, at: float = 10.0) -> dic
 # --------------------------------------------------------------------------- #
 # planning: is it useful for this clip, and how long will it take?
 # --------------------------------------------------------------------------- #
-def region(info: dict, fmt: str, cropping: set[str], target_w: int = 1080, target_h: int = 1920) -> dict:
+def region(info: dict, fmt: str, cropping: set[str]) -> dict:
     """Which part of the source picture the design will use, and how much it is stretched.
     `kind` is "window" (the slice that follows the speaker) or "full" (the whole picture)."""
     iw, ih = info["width"], info["height"]
+    target_w, target_h = render.SHAPES.get(fmt, (1080, 1920))
     if fmt in cropping and fmt != "signature" and iw * target_h > ih * target_w:
         cw = min(iw, int(round(ih * target_w / target_h / 2)) * 2)
         return {"kind": "window", "w": cw, "h": ih, "factor": target_h / ih}
     if fmt == "signature":
         side = min(iw, ih)
         return {"kind": "window" if iw > ih else "full", "w": side, "h": side, "factor": 940 / side}
-    if fmt in ("fullbleed", "creator"):             # narrower than 9:16: whole picture, cut top and bottom
+    if fmt in cropping:                             # narrower than the design: whole picture, cut top and bottom
         return {"kind": "full", "w": iw, "h": ih, "factor": max(target_w / iw, target_h / ih)}
     fit_w = {"blurframe": target_w, "cinema": target_w, "aurora": 1000}.get(fmt, target_w)
     return {"kind": "full", "w": iw, "h": ih, "factor": fit_w / iw}

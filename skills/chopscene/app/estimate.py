@@ -25,7 +25,7 @@ _cache: dict | None = None
 WHISPER_SPEED = {   # seconds of work per second of audio, original engine
     "tiny": 0.15, "base": 0.22, "small": 0.35, "medium": 1.1, "large": 2.6}
 FASTER_FACTOR = 0.55      # faster-whisper int8, one part at a time, relative to the original engine (measured 0.58)
-RENDER_RATE = {"signature": 0.62, "fullbleed": 0.58, "blurframe": 0.68, "cinema": 0.58, "creator": 0.58, "aurora": 0.8}
+RENDER_RATE = {"signature": 0.62, "fullbleed": 0.58, "blurframe": 0.68, "cinema": 0.58, "creator": 0.58, "aurora": 0.8, "highlighter": 0.65, "wavecut": 0.73, "letterwindow": 0.78}
 PICK_SECONDS = (45.0, 60.0)   # Claude picking the moments: this long plus this much per hour of video
 CHECK_SECONDS = 45.0         # Claude looking at the finished clips
 ENHANCE_FACTOR = 1.25      # the "Better" quality setting (sharper resize, more careful encoder settings) vs Standard (measured: 1.05x to 1.5x depending on the design)

@@ -55,6 +55,43 @@ function preview(id) {
   return `<svg viewBox="0 0 54 96" xmlns="http://www.w3.org/2000/svg">${body}</svg>`;
 }
 
+/* ---------------------------------------------------------------- choosing a design */
+const formatOf = id => S.cfg.formats.find(f => f.id === id) || S.cfg.formats[0];
+const FAV_KEY = 'chopscene.favourites';
+const favourites = () => { try { return JSON.parse(localStorage.getItem(FAV_KEY) || '[]').filter(id => S.cfg.formats.some(f => f.id === id)); } catch { return []; } };
+function toggleFavourite(id) {
+  const was = favourites();
+  try { localStorage.setItem(FAV_KEY, JSON.stringify(was.includes(id) ? was.filter(x => x !== id) : [...was, id])); } catch { /* not kept */ }
+}
+/* the first six designs have a drawn picture, the others a small image */
+const DRAWN = ['creator', 'fullbleed', 'blurframe', 'cinema', 'aurora', 'signature'];
+const designPicture = id => DRAWN.includes(id) ? preview(id) : `<img src="/static/designs/${id}.webp" alt="" loading="lazy">`;
+/* The designs in groups: a row of groups, and `draw(designs)` for the ones in the chosen group. */
+function designGroups(current, draw) {
+  const bar = h('div', { class: 'chips groups' });
+  let open = formatOf(current).group;
+  const paint = () => {
+    const fav = favourites(), has = {};
+    for (const f of S.cfg.formats) (has[f.group] = has[f.group] || []).push(f);
+    if (fav.length) has.Favourites = S.cfg.formats.filter(f => fav.includes(f.id));
+    if (!has[open]) open = formatOf(current).group;
+    bar.replaceChildren(...Object.keys(has).map(n => h('button', { class: 'chip' + (n === open ? ' on' : ''), onclick: () => { open = n; paint(); } }, n, h('i', {}, ' ' + has[n].length))));
+    draw(has[open]);
+  };
+  const star = id => {
+    const b = h('span', { class: 'star', role: 'button', tabindex: 0, html: '<svg viewBox="0 0 24 24"><path d="m12 3.2 2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 17l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8z"/></svg>' });
+    const on = favourites().includes(id);
+    b.classList.toggle('on', on);
+    b.title = on ? 'Remove from favourites' : 'Add to favourites';
+    b.setAttribute('aria-label', b.title);
+    const click = e => { e.stopPropagation(); e.preventDefault(); toggleFavourite(id); paint(); };
+    b.addEventListener('click', click);
+    b.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') click(e); });
+    return b;
+  };
+  return { bar, star, paint };
+}
+
 /* ---------------------------------------------------------------- helpers */
 const fmtBytes = b => b > 1e9 ? (b / 1e9).toFixed(2) + ' GB' : (b / 1e6).toFixed(1) + ' MB';
 const fmtTime = s => { s = Math.max(0, s); const m = Math.floor(s / 60); return `${m}:${(s - m * 60).toFixed(1).padStart(4, '0')}`; };
@@ -314,12 +351,15 @@ function renderCreate() {
 
   /* formats */
   const fgrid = h('div', { class: 'formats' });
-  for (const f of cfg.formats) {
-    fgrid.append(h('button', { class: 'fcard' + (S.opts.format === f.id ? ' on' : ''), onclick: () => {
+  const groups = designGroups(S.opts.format, list => fgrid.replaceChildren(...list.map(f => {
+    const card = h('button', { class: 'fcard' + (S.opts.format === f.id ? ' on' : ''), onclick: () => {
       S.opts.format = f.id; saveOpts(); $$('.fcard', fgrid).forEach(c => c.classList.toggle('on', c.dataset.id === f.id));
-    }, 'data-id': f.id, html: `<span class="tick">${ICON.check}</span>${preview(f.id)}<b>${f.name}</b><span>${f.tagline}</span>` }));
-  }
-  wrap.append(h('div', { class: 'section' }, h('div', { class: 'sec-title' }, h('h2', {}, 'Design'), h('span', {}, 'How every finished clip looks. You can change it later, per clip or for all.')), fgrid));
+    }, 'data-id': f.id, html: `<span class="tick">${ICON.check}</span>${designPicture(f.id)}<b>${f.name}</b><span>${f.tagline}</span>` });
+    card.append(groups.star(f.id));
+    return card;
+  })));
+  groups.paint();
+  wrap.append(h('div', { class: 'section' }, h('div', { class: 'sec-title' }, h('h2', {}, 'Design'), h('span', {}, 'How every finished clip looks. You can change it later, per clip or for all.')), groups.bar, fgrid));
 
   /* options */
   const trailToggle = () => cfg.trailing.available
@@ -535,9 +575,9 @@ function renderProject(fresh) {
       sb.dataset.key = key;
       const val = k => (k in pend ? pend[k] : opt[k]);
       const toggle = (k, v) => { if (v === opt[k]) delete pend[k]; else pend[k] = v; renderProject(false); };
-      const chips = h('div', { class: 'chips' }, S.cfg.formats.map(f => h('button', {
-        class: 'chip' + (val('format') === f.id ? ' on' : '') + ('format' in pend && pend.format === f.id ? ' pend' : ''),
-        onclick: () => toggle('format', f.id) }, f.name)));
+      const groupNames = [...new Set(S.cfg.formats.map(f => f.group))];
+      const chips = h('select', { class: 'design-all' + ('format' in pend ? ' pend' : ''), 'aria-label': 'Design for all clips', onchange: e => toggle('format', e.target.value) },
+        groupNames.map(n => h('optgroup', { label: n }, S.cfg.formats.filter(f => f.group === n).map(f => h('option', { value: f.id, selected: val('format') === f.id }, f.name)))));
       const tg = (label, k) => h('button', { class: 'chip' + (val(k) ? ' on' : '') + (k in pend ? ' pend' : ''), onclick: () => toggle(k, !val(k)) }, label);
       const bar = h('div', { class: 'card style-bar' }, h('span', { class: 'lbl' }, 'Design for all'), chips,
         h('div', { class: 'mini-tg' }, tg('Captions', 'captions'), tg('Title', 'show_title'), S.cfg.trailing.available ? tg('Trailing video', 'outro') : null));
@@ -777,7 +817,7 @@ function framingEditor(d, clip, j, st, onChange) {
   const src = j.source;
   const aspect = src.width / src.height;
   const wide = src.width * 16 > src.height * 9 * 1.0001;                 // a portrait source has nothing to slide
-  const cwFrac = () => st.format === 'signature' ? Math.min(1, src.height / src.width) : Math.min(1, (src.height * 9 / 16) / src.width);
+  const cwFrac = () => { const [w, tall] = S.cfg.shapes[st.format] || [9, 16]; return Math.min(1, (src.height * w / tall) / src.width); };
   const canCrop = () => wide && S.cfg.cropping.includes(st.format);
   const startMode = clip.crop ? clip.crop.mode : (j.options.follow !== false ? 'auto' : 'center');
   const saved = (clip.crop && clip.crop.keys) || [];
@@ -901,7 +941,7 @@ function framingEditor(d, clip, j, st, onChange) {
     const ok = canCrop();
     off.style.display = ok ? 'none' : 'block'; body.style.display = ok ? '' : 'none';
     if (!ok) off.textContent = !wide ? 'This video is already tall, so there is nothing to move.'
-      : 'This design shows the whole picture, so framing does not apply. Pick Signature, Full Bleed or Creator Pop to frame the speaker.';
+      : 'This design shows the whole picture, so framing does not apply. Pick one that cuts the picture, such as Creator Pop or Full Bleed, to frame the speaker.';
     scrub.max = len(); if (fr.t > len()) fr.t = 0; scrub.value = fr.t;
     findBtn.disabled = fr.busy; findBtn.textContent = fr.busy ? 'Looking…' : (fr.analysed ? 'Find the speaker again' : 'Find the speaker');
     paintMode(); paintWin(); paintMarks(); paintPoint(); paintNote();
@@ -1014,11 +1054,12 @@ function openDrawer(d) {
   const titleNote = h('small');
   const titleSwitch = h('div', { class: 'titleswitch' }, h('div', {}, h('b', { style: { fontWeight: 540, fontSize: '13px' } }, 'Show the title on this clip'), titleNote), titleBtn);
   function paintTitleSwitch() {
-    const none = st.format === 'creator';
+    const none = !formatOf(st.format).title, opens = formatOf(st.format).opens_with_title;
     titleBtn.classList.toggle('on', st.show_title && !none);
     titleBtn.disabled = none;
     titleBtn.textContent = none ? 'No title' : st.show_title ? 'Title on' : 'Title off';
-    titleNote.textContent = none ? 'Creator Pop never shows a title.' : st.show_title ? 'The title appears at the top of the clip.' : 'The clip is made without a title.';
+    titleNote.textContent = none ? `${formatOf(st.format).name} never shows a title.` : st.show_title ? (opens ? 'The title fills the screen at the start of the clip.' : 'The title appears at the top of the clip.')
+      : opens ? 'Without the title, this design shows only the video and the captions.' : 'The clip is made without a title.';
   }
 
   /* per-clip captions switch */
@@ -1089,13 +1130,15 @@ function openDrawer(d) {
   /* design picker: in edit mode each card shows a real frame of THIS clip rendered in that design */
   const real = d.mode === 'edit';
   if (real) fr = framingEditor(d, clip, j, st, () => { /* a framing change is saved with Apply */ });
-  const fmts = h('div', { class: 'mini-fmts' }, S.cfg.formats.map(f => {
-    const box = h('div', { class: 'pvbox' }, h('div', { class: 'pvfallback', html: preview(f.id) }));
+  const fmts = h('div', { class: 'mini-fmts' });
+  let painted = false;
+  const groups = designGroups(st.format, list => { fmts.replaceChildren(...list.map(f => {
+    const box = h('div', { class: 'pvbox' }, h('div', { class: 'pvfallback', html: designPicture(f.id) }));
     return h('button', { class: st.format === f.id ? 'on' : '', 'data-id': f.id, onclick: () => {
       st.format = f.id; $$('.mini-fmts button', fmts).forEach(b => b.classList.toggle('on', b.dataset.id === f.id));
       if (real) { paintTitleSwitch(); if (fr) fr.update(); loadAiPlan(); }
-    } }, box, h('span', {}, f.name));
-  }));
+    } }, box, h('span', {}, f.name), groups.star(f.id));
+  })); if (painted) loadPreviews(); });                // only the designs of the open group are drawn
   let pvTimer = null, pvGen = 0;
   const loadPreviews = () => {
     if (!real) return;
@@ -1134,7 +1177,8 @@ function openDrawer(d) {
   }
   body.append(h('div', {}, h('div', { class: 'lab' }, d.mode === 'edit' ? 'Trim' : 'Time range'), h('div', { class: 'trim' }, ts.node, te.node), durEl,
     h('div', { class: 'hint', style: { marginTop: '8px' } }, 'Type seconds or m:ss. The source video is ' + fmtTime(dur) + ' long.')));
-  body.append(h('div', {}, h('div', { class: 'lab' }, 'Design'), fmts));
+  groups.paint(); painted = true;
+  body.append(h('div', {}, h('div', { class: 'lab' }, 'Design'), groups.bar, fmts));
   if (fr) body.append(fr.node);
 
   if (d.mode === 'edit') {

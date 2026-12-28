@@ -119,6 +119,7 @@ def get_config():
         "trackers": {e: tracking.available(e) for e in tracking.ENGINES},
         "tracker": os.environ.get("CHOPSCENE_TRACKER", "auto"),
         "cropping": sorted(render.CROPPING),
+        "shapes": render.SHAPES,
         "video_types": brain.video_type_list(),
         "note_max": brain.NOTE_MAX,
         "whisper_models": config.WHISPER_MODELS,

@@ -107,6 +107,16 @@ h1 em{font-style:normal;background:var(--acc-grad);-webkit-background-clip:text;
 .fcard span{color:var(--mut);font-size:12px;line-height:1.4;display:block;margin-top:3px}
 .fcard .tick{position:absolute;top:18px;right:18px;width:20px;height:20px;border-radius:50%;background:var(--acc-grad);display:none;place-items:center;color:#1b1205}
 .fcard.on .tick{display:grid}
+.fcard>img{width:100%;aspect-ratio:9/16;object-fit:cover;display:block;border-radius:10px;margin-bottom:11px}
+.groups{margin:0 0 14px}
+.groups .chip i{font-style:normal;color:var(--dim)}
+.star{position:absolute;top:18px;left:18px;width:26px;height:26px;border-radius:50%;background:rgba(12,12,14,.62);display:grid!important;place-items:center;margin:0!important;opacity:0;transition:.15s;cursor:pointer}
+.star svg{width:15px!important;height:15px!important;margin:0!important;border-radius:0!important;fill:none;stroke:#fff;stroke-width:1.8;stroke-linejoin:round}
+.star.on svg{fill:var(--acc);stroke:var(--acc)}
+.star.on,.star:focus-visible,.fcard:hover .star,.mini-fmts button:hover .star{opacity:1}
+@media (hover:none){.star{opacity:1}}
+.design-all{width:auto;min-width:190px}
+.design-all.pend{border-color:var(--acc)}
 
 /* option grid */
 .opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
@@ -212,6 +222,9 @@ textarea.inp{height:auto;padding:10px 12px;resize:vertical}
 .durline b{color:var(--text);font-weight:600}
 .mini-fmts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .mini-fmts button{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:8px;text-align:left;transition:.15s}
+.mini-fmts button{position:relative}
+.mini-fmts .star{top:13px;left:13px}
+.mini-fmts .pvfallback img{width:100%;height:100%;object-fit:cover;display:block}
 .mini-fmts button:hover{border-color:var(--line2)}
 .mini-fmts button.on{border-color:var(--acc);background:rgba(245,165,36,.07)}
 .mini-fmts svg{width:100%;height:auto;border-radius:7px;display:block}

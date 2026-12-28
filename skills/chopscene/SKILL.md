@@ -50,7 +50,7 @@ When the person works on the page, keep the chat quiet: no report for every ques
 ## 4. In the chat, without the page
 
 1. Ask one short question about design and clip length and offer the defaults, unless they already said it.
-   - Designs: `creator` (full screen, big bold word-by-word captions, no title; default), `fullbleed` (fills the screen), `blurframe` (whole picture on a blurred background), `cinema` (black bars, thin gold lines), `aurora` (colourful moving background), `signature` (square picture on dark, title above)
+   - Designs: `creator` (full screen, big bold word-by-word captions, no title; default), `fullbleed` (fills the screen), `blurframe` (whole picture on a blurred background), `cinema` (black bars, thin gold lines), `aurora` (colourful moving background), `signature` (square picture on dark, title above), `highlighter` (full screen, a yellow marker runs over each spoken word, no title), `wavecut` (speaker on top, flowing paint below, no title), `letterwindow` (the title fills the screen with the video inside its letters, then opens up)
    - Lengths: `short` 20-60 s, `standard` 30-120 s (default), `long` 1-3 min, `story` 1-5 min
 2. `cs add "VIDEO OR LINK" --design creator --length standard`. More choices: `--type podcast|lecture|tutorial|story|panel|speech`, `--note "what the video is about"`, `--speech tiny|base|small|medium|large`, `--no-captions`, `--no-title`, `--trailing`, `--test` (first 5 minutes, one clip). Tell them the estimated time.
 3. Then `cs wait` as in 3. Besides your questions, this news arrives:

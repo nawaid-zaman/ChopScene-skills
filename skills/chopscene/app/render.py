@@ -1,8 +1,9 @@
-"""The render engine: six final-video designs, built as one ffmpeg pass per clip.
+"""The render engine: the final-video designs, built as one ffmpeg pass per clip.
 
 Every format outputs 1080x1920 (9:16) H.264/AAC. Titles and captions are drawn
 with libass (an ASS file generated per clip) so fonts, outlines and the
 word-by-word highlight all render consistently.
+The six first designs are here, the preset designs are in presets.py.
 """
 from __future__ import annotations
 
@@ -418,6 +419,14 @@ def _aurora(ass, words, title, dur, info, captions):
 BUILDERS = {"signature": _signature, "fullbleed": _fullbleed, "blurframe": _blurframe,
             "cinema": _cinema, "creator": _creator, "aurora": _aurora}
 
+from . import presets  # noqa: E402 - it uses the helpers above
+
+BUILDERS.update(presets.BUILDERS)
+CROPPING |= set(presets.BUILDERS)
+NO_TITLE = {"creator"} | presets.NO_TITLE              # designs that never show a title
+SHAPES = {"signature": (940, 940), **presets.SHAPES}   # how big the picture is in a design that does not fill 1080x1920 with it
+FORMATS = [{"group": "Classic", "title": f["id"] not in NO_TITLE, **f} for f in FORMATS + presets.PRESETS]
+
 # --------------------------------------------------------------------------- #
 # rendering
 # --------------------------------------------------------------------------- #
@@ -445,7 +454,7 @@ def _compose(*, info: dict, start: float, end: float, title: str, words: list[di
     if ass.events:
         ass_name = f"{name}.ass"
         (workdir / ass_name).write_text(ass.render(), encoding="utf-8")
-        fd = config.fonts_dir()
+        fd = config.fonts_dir() if fmt not in presets.BUILDERS else presets.FONTS.as_posix()
         opt = f":fontsdir='{fd.replace(':', chr(92) + ':')}'" if fd else ""
         graph += f";[base]subtitles=filename='{ass_name}'{opt},setsar=1,format=yuv420p[vmain]"
     else:

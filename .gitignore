@@ -18,3 +18,6 @@ settings.env
 *.m4v
 *.wav
 *.mp3
+
+# except the moving backgrounds that belong to the designs
+!/skills/chopscene/loops/*.mp4
