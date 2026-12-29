@@ -10,6 +10,7 @@ faster-whisper==1.2.1
 opencv-contrib-python-headless==5.1.0.95
 absl-py==2.5.1
 flatbuffers==25.12.19
+onnxruntime==1.32.0
 # The only one that may move on: video sites change often and old versions of yt-dlp stop working.
 yt-dlp[default]>=2026.12.12
 # Speaker tracking also uses MediaPipe. Install it WITHOUT its own OpenCV (a second OpenCV package would clash with the

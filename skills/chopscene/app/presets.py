@@ -503,8 +503,12 @@ def _letterwindow(ass, words, title, dur, info, captions):
 
 BUILDERS = {"highlighter": _highlighter, "wavecut": _wavecut, "letterwindow": _letterwindow}
 
-from . import presets_captions  # noqa: E402  (it uses the tools above)
+from . import presets_captions, presets_cutout, presets_drawn, presets_framed, presets_moving, presets_titles  # noqa: E402  (they use the tools above)
+from .presets_cutout import cut_plan  # noqa: E402,F401
 
-PRESETS[1:1] = presets_captions.PRESETS
-NO_TITLE |= presets_captions.NO_TITLE
-BUILDERS.update(presets_captions.BUILDERS)
+CUTOUT = set(presets_cutout.BUILDERS)                  # these need the mask of the speaker (cutout.py)
+for _m in (presets_framed, presets_cutout, presets_moving, presets_titles, presets_drawn, presets_captions):         # in the picker they come the other way round
+    PRESETS[1:1] = _m.PRESETS
+    NO_TITLE |= getattr(_m, "NO_TITLE", set())
+    SHAPES.update(getattr(_m, "SHAPES", {}))
+    BUILDERS.update(_m.BUILDERS)

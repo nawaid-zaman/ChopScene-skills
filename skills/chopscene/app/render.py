@@ -13,7 +13,7 @@ import unicodedata
 from pathlib import Path
 from typing import Callable
 
-from . import brand, config, tracking
+from . import brand, config, cutout, tracking
 from .ffutil import even_sound, run_ffmpeg
 
 W, H = 1080, 1920
@@ -56,8 +56,16 @@ def _esc(text: str) -> str:
 
 
 class Ass:
-    def __init__(self) -> None:
+    def __init__(self, height: int = 1920) -> None:
         self.events: list[str] = []
+        self.height = height
+        self.second: Ass | None = None
+
+    def mask(self, height: int) -> "Ass":
+        """A second set of letters, `height` pixels high, that a design uses to cut something else into their shape:
+        its graph says [MASK] where they are drawn."""
+        self.second = self.second or Ass(height)
+        return self.second
 
     def add(self, start: float, end: float, text: str, style: str = "Base", layer: int = 0) -> None:
         if end <= start:
@@ -66,7 +74,7 @@ class Ass:
 
     def render(self) -> str:
         head = (
-            "[Script Info]\nScriptType: v4.00+\nPlayResX: 1080\nPlayResY: 1920\nWrapStyle: 0\n"
+            f"[Script Info]\nScriptType: v4.00+\nPlayResX: 1080\nPlayResY: {self.height}\nWrapStyle: 0\n"
             "ScaledBorderAndShadow: yes\nYCbCr Matrix: None\n\n"
             "[V4+ Styles]\n"
             "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, "
@@ -211,6 +219,14 @@ def _wrap_title(text: str, limit: int) -> str:
 CROPPING = {"signature", "fullbleed", "creator"}       # designs that cut a window out of the picture
 
 
+def summed(parts: list[str]) -> str:
+    """The sum of many ffmpeg expressions. ffmpeg gives up on more than about 100 in a row, so they are added in pairs."""
+    if len(parts) < 2:
+        return parts[0] if parts else "0"
+    half = len(parts) // 2
+    return f"({summed(parts[:half])}+{summed(parts[half:])})"
+
+
 def _window_expr(info: dict, total: float, win: float) -> str | None:
     """ffmpeg expression for the left edge (in pixels) of a window `win` wide inside a picture `total` wide.
     It follows the clip's focus keys: a key with a glide moves the window smoothly, one without jumps at once.
@@ -234,11 +250,11 @@ def _window_expr(info: dict, total: float, win: float) -> str | None:
         prev = pos[i]
         g = ks[i]["g"]
         if g <= 0.04:
-            terms.append(f"{d:+.2f}*gte(t,{max(rel, 0.0):.3f})")
+            terms.append(f"{d:.2f}*gte(t,{max(rel, 0.0):.3f})")
         else:
             r = f"clip((t-{rel:.3f})/{g:.3f},0,1)"
-            terms.append(f"{d:+.2f}*({r}*{r}*(3-2*{r}))")
-    return f"{pos[base]:.1f}" + "".join(terms)
+            terms.append(f"{d:.2f}*({r}*{r}*(3-2*{r}))")
+    return summed([f"{pos[base]:.1f}", *terms])
 
 
 ENHANCE = ("better", "standard")
@@ -322,7 +338,7 @@ def _picture(info: dict, crop: str, w: int, h: int, top: int, bottom: int, out: 
 
     def edge(t: float) -> float:                             # just before the first frame (at 30 a second) after the cut
         return round(t * 30) / 30 - 0.01
-    on = "+".join(f"between(t,{edge(a):.3f},{edge(b + fo):.3f})" for a, b, _, fo in spans)
+    on = summed([f"between(t,{edge(a):.3f},{edge(b + fo):.3f})" for a, b, _, fo in spans])
     return [f"[src]{crop}[cut]", *g,
             f"[wbg][wfg]overlay={x}:{y}{',format=yuva420p' + soft if soft else ''}[{layer}]",
             f"[cut][{layer}]overlay=0:0:enable='{on}'[{out}]"]
@@ -430,12 +446,15 @@ FORMATS = [{"group": "Classic", "title": f["id"] not in NO_TITLE, **f} for f in 
 # --------------------------------------------------------------------------- #
 # rendering
 # --------------------------------------------------------------------------- #
+CUT_SHARE = 0.7            # how much of the progress bar cutting out the speaker gets, in the designs that need it
+
+
 def _compose(*, info: dict, start: float, end: float, title: str, words: list[dict], fmt: str, captions: bool,
              show_title: bool, workdir: Path, name: str, crop_keys: list[dict] | None = None,
-             enhance: str = "better", original: dict | None = None) -> tuple[str, list, float]:
+             enhance: str = "better", original: dict | None = None, cut: Callable[[dict], dict] | None = None) -> tuple[str, list, float]:
     """Build the video filtergraph (ending in [vmain]) and any extra inputs for one design.
     `original` is the source video's own size when the first input is an AI-enlarged slice of it; the source is then
-    the input after the extra ones."""
+    the input after the extra ones. `cut` makes the mask of the speaker, for the designs that need one."""
     if fmt not in BUILDERS:
         fmt = "signature"
     dur = end - start
@@ -444,18 +463,24 @@ def _compose(*, info: dict, start: float, end: float, title: str, words: list[di
         info = {**info, "length": dur, "original": original, "whole": tracking.whole_spans(crop_keys, start, dur)}
         if not original:                    # an enlarged slice was already cut out where the speaker is
             info["focus"] = {"keys": crop_keys, "start": start, "duration": dur}
-    ass = Ass()
-    graph, extra = BUILDERS[fmt](ass, rel_words(words, start, end), title if show_title else "", dur, info, captions)
+    ass, spoken = Ass(), rel_words(words, start, end)
+    if fmt in presets.CUTOUT:
+        plan = {**presets.cut_plan(fmt, info, spoken, dur), "dur": dur, "whole": info.get("whole")}
+        info["cutout"] = cut(plan) if cut else {"path": f"{name}_matte.mkv", "light": 110.0}
+    graph, extra = BUILDERS[fmt](ass, spoken, title if show_title else "", dur, info, captions)
     if "[WHOLE]" in graph:                  # the whole picture always comes from the source itself
         if original:
             graph = graph.replace("[WHOLE]", f"[{1 + len(extra)}:v]setsar=1,fps=30,", 1)
         else:
             graph = graph.replace("[src]", "[both];[both]split[src][full]", 1).replace("[WHOLE]", "[full]", 1)
+    fd = config.fonts_dir() if fmt not in presets.BUILDERS else presets.FONTS.as_posix()
+    opt = f":fontsdir='{fd.replace(':', chr(92) + ':')}'" if fd else ""
+    if ass.second:                          # also without captions: some designs have words of their own
+        (workdir / f"{name}_mask.ass").write_text(ass.second.render(), encoding="utf-8")
+        graph = graph.replace("[MASK]", f"subtitles=filename='{name}_mask.ass'{opt}")
     if ass.events:
         ass_name = f"{name}.ass"
         (workdir / ass_name).write_text(ass.render(), encoding="utf-8")
-        fd = config.fonts_dir() if fmt not in presets.BUILDERS else presets.FONTS.as_posix()
-        opt = f":fontsdir='{fd.replace(':', chr(92) + ':')}'" if fd else ""
         graph += f";[base]subtitles=filename='{ass_name}'{opt},setsar=1,format=yuv420p[vmain]"
     else:
         graph += ";[base]setsar=1,format=yuv420p[vmain]"
@@ -474,6 +499,14 @@ def encoder_args(enhance: str) -> list[str]:
     return ["-c:v", "libx264", "-preset", "veryfast", "-crf", "19", "-profile:v", "high", "-x264-params", "aq-mode=3"]
 
 
+def _graph_args(graph: str, file: Path) -> list[str]:
+    """How ffmpeg gets the filter graph. Windows allows 32,767 letters in a command: a very long graph goes through a file."""
+    if len(graph) < 20000:
+        return ["-filter_complex", graph]
+    file.write_text(graph, encoding="utf-8")
+    return ["-/filter_complex", file.name]
+
+
 def render_clip(*, src: str, info: dict, start: float, end: float, title: str, words: list[dict],
                 fmt: str, captions: bool, show_title: bool, outro: bool, out_path: Path,
                 workdir: Path, clip_id: str, on_progress: Callable[[float], None] | None = None,
@@ -486,9 +519,16 @@ def render_clip(*, src: str, info: dict, start: float, end: float, title: str, w
     if enlarged:
         original = dict(info)
         info = {**info, "width": enlarged["width"], "height": enlarged["height"]}
+    matte = workdir / f"{clip_id}_matte.mkv"
+    share = CUT_SHARE if fmt in presets.CUTOUT else 0.0          # finding the outline of the speaker takes most of the time
+
+    def cut(plan: dict) -> dict:
+        part = ["-i", enlarged["path"]] if enlarged else ["-ss", f"{start:.3f}", "-t", f"{end - start:.3f}", "-i", src]
+        return cutout.make(part, out=matte, threads=threads, on_progress=on_progress and (lambda f: on_progress(f * share)), **plan)
+
     graph, extra, dur = _compose(info=info, start=start, end=end, title=title, words=words, fmt=fmt,
                                  captions=captions, show_title=show_title, workdir=workdir, name=clip_id,
-                                 crop_keys=crop_keys, enhance=enhance, original=original)
+                                 crop_keys=crop_keys, enhance=enhance, original=original, cut=cut)
 
     a_in = 0 if not enlarged else 1 + len(extra)               # which input carries the sound
     graph += (f";[{a_in}:a]{even_sound(src, start, dur)}aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo[a0]" if info["has_audio"]
@@ -513,11 +553,16 @@ def render_clip(*, src: str, info: dict, start: float, end: float, title: str, w
         vmap, amap = "[vmain]", "[a0]"
 
     args = [a for group in inputs for a in group]
-    args += ["-filter_complex", graph, "-map", vmap, "-map", amap,
+    listing = workdir / f"{clip_id}_graph.txt"
+    args += [*_graph_args(graph, listing), "-map", vmap, "-map", amap,
              *encoder_args(enhance), "-pix_fmt", "yuv420p", "-r", "30",
              *(["-threads", str(threads)] if threads else []),
              "-c:a", "aac", "-b:a", "192k" if enhance == "better" else "160k", "-movflags", "+faststart", str(out_path)]
-    run_ffmpeg(args, cwd=workdir, total=total, on_progress=on_progress, threads=threads)
+    try:
+        run_ffmpeg(args, cwd=workdir, total=total, on_progress=on_progress and (lambda f: on_progress(share + f * (1 - share))), threads=threads)
+    finally:
+        matte.unlink(missing_ok=True)
+        listing.unlink(missing_ok=True)
 
 
 def render_preview(*, src: str, info: dict, start: float, end: float, title: str, words: list[dict],
@@ -526,15 +571,26 @@ def render_preview(*, src: str, info: dict, start: float, end: float, title: str
     """One small still frame through the real pipeline, so a design preview looks exactly like the final clip.
     `at` is the moment in the clip (seconds from its start) to show."""
     workdir.mkdir(parents=True, exist_ok=True)
+    dur = end - start
+    at = min(1.5, max(0.3, dur / 3)) if at is None else min(max(0.0, at), max(0.0, dur - 0.1))
+    matte = workdir / f"{name}_matte.mkv"
+
+    def cut(plan: dict) -> dict:                               # only the pictures around the moment that is shown
+        return cutout.make(["-ss", f"{start:.3f}", "-t", f"{min(dur, at + 1.0):.3f}", "-i", src], out=matte, **{**plan, "spans": [(at - 0.5, at + 0.2)]})
+
     graph, extra, dur = _compose(info=info, start=start, end=end, title=title, words=words, fmt=fmt,
                                  captions=captions, show_title=show_title, workdir=workdir, name=name,
-                                 crop_keys=crop_keys, enhance=enhance)
-    at = min(1.5, max(0.3, dur / 3)) if at is None else min(max(0.0, at), max(0.0, dur - 0.1))
+                                 crop_keys=crop_keys, enhance=enhance, cut=cut)
     graph += ";[vmain]scale=360:640:flags=bicubic[pv]"
     inputs = [["-ss", f"{start:.3f}", "-t", f"{min(dur, at + 1.0):.3f}", "-i", src], *extra]
     args = [a for group in inputs for a in group]
-    args += ["-filter_complex", graph, "-map", "[pv]", "-an", "-ss", f"{at:.2f}", "-frames:v", "1", "-q:v", "4", str(out_path)]
-    run_ffmpeg(args, cwd=workdir)
+    listing = workdir / f"{name}_graph.txt"
+    args += [*_graph_args(graph, listing), "-map", "[pv]", "-an", "-ss", f"{at:.2f}", "-frames:v", "1", "-q:v", "4", str(out_path)]
+    try:
+        run_ffmpeg(args, cwd=workdir)
+    finally:
+        matte.unlink(missing_ok=True)
+        listing.unlink(missing_ok=True)
 
 
 def make_thumb(video: Path, out: Path, at: float = 1.0) -> None:

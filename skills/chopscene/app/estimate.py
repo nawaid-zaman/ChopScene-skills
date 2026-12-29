@@ -25,7 +25,12 @@ _cache: dict | None = None
 WHISPER_SPEED = {   # seconds of work per second of audio, original engine
     "tiny": 0.15, "base": 0.22, "small": 0.35, "medium": 1.1, "large": 2.6}
 FASTER_FACTOR = 0.55      # faster-whisper int8, one part at a time, relative to the original engine (measured 0.58)
-RENDER_RATE = {"signature": 0.62, "fullbleed": 0.58, "blurframe": 0.68, "cinema": 0.58, "creator": 0.58, "aurora": 0.8, "highlighter": 0.65, "wavecut": 0.73, "letterwindow": 0.78, "movingbox": 0.63, "stickerpop": 0.6, "bigword": 0.6, "tinytype": 0.85}
+RENDER_RATE = {"signature": 0.62, "fullbleed": 0.58, "blurframe": 0.68, "cinema": 0.58, "creator": 0.58, "aurora": 0.8, "highlighter": 0.65, "wavecut": 0.73,
+               "letterwindow": 0.78, "movingbox": 0.63, "stickerpop": 0.6, "bigword": 0.6, "tinytype": 0.85, "redcircle": 0.9, "emojibeat": 0.77, "speechbubble": 1.28,
+               "curvedwords": 0.61, "chunkycartoon": 0.8, "chalkoutline": 1.01, "blackoutword": 1.07, "hookcard": 0.83, "crossedtape": 0.76, "questionsticker": 1.04, "diagonalcut": 0.97,
+               "tornsplit": 0.65, "golddust": 0.94, "glitchcut": 0.74, "liquidglass": 1.08, "duotone": 0.84, "chatbubbles": 0.85, "camcorder": 0.64, "holographic": 0.7,
+               "voltage": 0.65, "neonnight": 0.85, "voicering": 1.14, "peachhaze": 0.8, "torncollage": 0.99, "bento": 0.76, "neobrutal": 1.08, "infront": 2.81,
+               "behindspeaker": 2.85, "popcutout": 3.17, "neonoutline": 3.51, "ghostwords": 2.47, "freezepaint": 1.62}
 PICK_SECONDS = (45.0, 60.0)   # Claude picking the moments: this long plus this much per hour of video
 CHECK_SECONDS = 45.0         # Claude looking at the finished clips
 ENHANCE_FACTOR = 1.25      # the "Better" quality setting (sharper resize, more careful encoder settings) vs Standard (measured: 1.05x to 1.5x depending on the design)
