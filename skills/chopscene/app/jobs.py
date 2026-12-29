@@ -1422,6 +1422,27 @@ def source_frame(jid: str, t: float, width: int = 960) -> Path:
 
 _preview_slots = threading.Semaphore(2)   # a preview is one small still: two at a time is light on any computer
 _preview_locks: dict[str, threading.Lock] = {}
+_prune_lock = threading.Lock()
+PREVIEWS_KEPT = 1000                      # per project: every design for a dozen clips, about 20 MB
+
+
+def _prune_previews(pdir: Path) -> None:
+    """Keep the previews used last. Another preview may be written or shown meanwhile, so a file can vanish or be busy."""
+    with _prune_lock:
+        found = []
+        for f in pdir.glob("*.jpg"):
+            if f.name.endswith(".tmp.jpg"):                  # still being drawn
+                continue
+            try:
+                found.append((f.stat().st_mtime, f))
+            except OSError:
+                pass
+        found.sort(key=lambda x: x[0], reverse=True)
+        for _, f in found[PREVIEWS_KEPT:]:
+            try:
+                f.unlink(missing_ok=True)
+            except OSError:
+                pass
 
 
 def preview_path(jid: str, cid: str, fmt: str, start: float | None, end: float | None, title: str | None,
@@ -1452,6 +1473,10 @@ def preview_path(jid: str, cid: str, fmt: str, start: float | None, end: float |
     pdir.mkdir(exist_ok=True)
     out = pdir / f"{key}.jpg"
     if out.exists():
+        try:
+            os.utime(out)                                    # used now: it is not one of the oldest any more
+        except OSError:
+            pass
         return out
     with _lock:
         lock = _preview_locks.setdefault(key, threading.Lock())
@@ -1468,9 +1493,8 @@ def preview_path(jid: str, cid: str, fmt: str, start: float | None, end: float |
                 enhance=opts.get("enhance", "better"))
             tmp.replace(out)
             (pdir / f"pv_{key}.ass").unlink(missing_ok=True)
-    olds = sorted(pdir.glob("*.jpg"), key=lambda f: f.stat().st_mtime, reverse=True)[120:]
-    for f in olds:
-        f.unlink(missing_ok=True)
+            (pdir / f"pv_{key}_mask.ass").unlink(missing_ok=True)
+    _prune_previews(pdir)
     return out
 
 

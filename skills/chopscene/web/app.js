@@ -1139,25 +1139,45 @@ function openDrawer(d) {
       if (real) { paintTitleSwitch(); if (fr) fr.update(); loadAiPlan(); }
     } }, box, h('span', {}, f.name), groups.star(f.id));
   })); if (painted) loadPreviews(); });                // only the designs of the open group are drawn
-  let pvTimer = null, pvGen = 0;
+  let pvTimer = null;
+  const pics = new Map(), asked = new Set();           // the pictures that are here, and the ones on their way
+  let wanted = [];                                      // still to ask for: only the open group, so it never waits for another one
+  const putPic = url => $$('.mini-fmts button', fmts).forEach(btn => {
+    if (btn.dataset.pv !== url) return;
+    const box = $('.pvbox', btn), img = pics.get(url);
+    box.classList.remove('loading');
+    if (img) { $$('.pvimg', box).forEach(x => x.remove()); box.append(img); box.classList.add('real'); }
+  });
+  const askPics = () => {
+    while (asked.size < 3 && wanted.length) {
+      const url = wanted.shift(), img = new Image();
+      const done = good => { asked.delete(url); if (good) pics.set(url, img); putPic(url); askPics(); };
+      asked.add(url);
+      img.className = 'pvimg';
+      img.onload = () => done(true);
+      img.onerror = () => done(false);
+      img.src = url;
+    }
+  };
   const loadPreviews = () => {
     if (!real) return;
     const len = st.end - st.start;
     if (!(len >= 3 && len <= 600)) return;
-    const gen = ++pvGen;
-    const q = new URLSearchParams({ start: st.start, end: st.end, title: titleInp.value.trim() || (clip ? clip.title : ''), show_title: st.show_title, captions: st.captions });
-    $$('.mini-fmts button', fmts).forEach((btn, i) => {
-      const box = $('.pvbox', btn), id = btn.dataset.id;
-      box.classList.add('loading');
-      const img = new Image();
-      img.className = 'pvimg';
-      img.onload = () => { if (gen !== pvGen) return; $$('.pvimg', box).forEach(x => x.remove()); box.append(img); box.classList.remove('loading'); box.classList.add('real'); };
-      img.onerror = () => { if (gen === pvGen) box.classList.remove('loading'); };
-      img.src = `/api/jobs/${j.id}/clips/${d.cid}/preview/${id}.jpg?${q}` + (id === 'signature' ? '&logo=' + S.cfg.logo.v : '');
+    const now = S.job.clips.find(c => c.id === d.cid) || clip;           // a new version can have other words or framing
+    const q = new URLSearchParams({ v: now.version || 0, start: st.start, end: st.end, title: titleInp.value.trim() || (clip ? clip.title : ''), show_title: st.show_title, captions: st.captions });
+    wanted = [];
+    $$('.mini-fmts button', fmts).forEach(btn => {
+      const id = btn.dataset.id;
+      const url = btn.dataset.pv = `/api/jobs/${j.id}/clips/${d.cid}/preview/${id}.jpg?${q}` + (id === 'signature' ? '&logo=' + S.cfg.logo.v : '');
+      if (pics.has(url)) return putPic(url);
+      $('.pvbox', btn).classList.add('loading');
+      if (!asked.has(url)) wanted.push(url);
     });
+    askPics();
   };
   const schedulePreviews = () => { clearTimeout(pvTimer); pvTimer = setTimeout(loadPreviews, 800); };
-  d.stop = () => { clearTimeout(pvTimer); clearTimeout(aiTimer); pvGen++; };
+  d.stop = () => { clearTimeout(pvTimer); clearTimeout(aiTimer); wanted = []; };
+  d.reloadPreviews = loadPreviews;
 
   const body = h('div', { class: 'db' });
   const banner = h('div', { id: 'dbanner' });
@@ -1270,6 +1290,8 @@ function syncDrawer() {
   const c = S.job.clips.find(x => x.id === d.cid);
   const banner = $('#dbanner'); if (!banner) return;
   if (!c) { closeDrawer(); return; }
+  if (d.version !== undefined && d.version !== c.version) d.reloadPreviews();       // written again while the panel is open
+  d.version = c.version;
   const busy = BUSY(c);
   const cancelling = /Cancelling/.test(c.message || '');
   if (busy) {
