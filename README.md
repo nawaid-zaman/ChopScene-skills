@@ -35,7 +35,7 @@ So you sit down to cut it into shorts. You listen to it all again and note the t
 <a id="you-decide-before-any-clip-is-made"></a>
 <h3><img src="docs/images/title-you-decide-before-any-clip-is-made.svg" width="100%" alt="You decide before any clip is made"></h3>
 
-**The problem:** no AI knows which sentence you would rather not see online.
+**The problem:** ChopScene cannot know which sentence you would rather not see online.
 
 **So nothing is made without your OK.** Play the moments Claude picked. Untick, rename or change them, or ask for others, for example "funnier moments".
 
