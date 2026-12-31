@@ -26,7 +26,11 @@ The video needs speech, because Claude chooses by what is said. Only use videos 
 
 ## 3. Choose a design and options
 
-Click one of the six designs. You can change it later, for one clip or for all of them.
+The designs are in groups. **Featured** comes first, with nine that work for almost every video. The other groups hold the rest, 79 designs in all. A star puts a design into your own group **Favourites**.
+
+![The designs, with the group Featured open](images/step-designs.webp)
+
+Designs marked "Takes longer" cut the speaker out of every picture, so they need several times as long. You can change the design later, for one clip or for all of them.
 
 ![The options for a new video](images/step-options.webp)
 
@@ -82,7 +86,7 @@ Click **Edit** under a clip.
 | **Title** | Change it, let Claude write a new one, or hide it |
 | **Captions** | Switch them off, or click **Re-subtitle** to write them again with a more accurate model |
 | **Trim** | Move the start or the end |
-| **Design** | Give this clip another look |
+| **Design** | Give this clip another look. The pictures show your own clip in each design. |
 | **Framing** | **Follow the speaker**, **Centre**, **Whole picture** for slides, or **Custom** to move the picture yourself |
 | **AI upscale** | Sharper edges for blocky videos in 360p or 480p. Optional: download it once in Settings. It needs 4 GB of free memory. |
 
