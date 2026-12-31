@@ -75,11 +75,30 @@ def ffmpeg_ready() -> bool:
     return any((local / "Microsoft" / "WinGet" / "Packages").glob("*FFmpeg*/**/ffmpeg.exe")) or Path(r"C:\ffmpeg\bin\ffmpeg.exe").exists()
 
 
+def fits(command: list[str], needs: str = "sys") -> bool:
+    """ChopScene's packages exist for Python 3.12, 3.13 and 3.14. Newer versions do not have all of them yet."""
+    try:
+        return subprocess.run([*command, "-c", f"import {needs}, sys; sys.exit(not (3, 12) <= sys.version_info[:2] <= (3, 14))"],
+                              stdin=subprocess.DEVNULL, capture_output=True, timeout=30).returncode == 0
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+
+
+def fitting_python() -> list[str]:
+    commands = [[sys.executable]]
+    for version in ("3.14", "3.13", "3.12"):
+        commands += [["py", f"-{version}"], [f"python{version}"]]
+    for command in commands:
+        if fits(command):
+            return command
+    raise Problem(f"ChopScene needs Python 3.14 (3.13 and 3.12 also work); this is {sys.version.split()[0]}. "
+                  "Get it with: winget install Python.Python.3.14   Then run this again.")
+
+
 def setup(args) -> int:
-    if sys.version_info < (3, 12):
-        raise Problem(f"ChopScene needs Python 3.12 or newer; this is {sys.version.split()[0]}. Get it from python.org.")
     todo = []
     if not packages_ready():
+        fitting_python()      # say it now, not after the person said yes
         todo.append(f"ChopScene's Python packages: about 1.5 GB on disk, in {ENV}")
     if not ffmpeg_ready():
         todo.append("ffmpeg, the program that cuts video: about 0.5 GB on disk" + (", installed with winget (Gyan.FFmpeg)" if shutil.which("winget") else ""))
@@ -91,7 +110,7 @@ def setup(args) -> int:
         for t in todo:
             say("-", t)
         say("The first video also downloads the speech recognition model (0.5 GB for the default, Small).")
-        say(f"\nTo install: {ME} setup --yes   (takes a few minutes)")
+        say(f"\nTo install: {ME} setup --yes   (takes up to 10 minutes)")
         return 2
     if not ffmpeg_ready():
         if not shutil.which("winget"):
@@ -101,10 +120,10 @@ def setup(args) -> int:
             raise Problem("ffmpeg could not be installed. Run: winget install Gyan.FFmpeg")
     if not packages_ready():
         HOME.mkdir(parents=True, exist_ok=True)
-        if not PYTHON.exists():
+        if not fits([str(PYTHON)], "pip"):      # not there, cut short, or made with a Python that does not fit
             say("Making a place for ChopScene's packages...")
-            subprocess.run([sys.executable, "-m", "venv", str(ENV)], check=True)
-        say("Downloading the packages. This takes a few minutes...")
+            subprocess.run([*fitting_python(), "-m", "venv", "--clear", str(ENV)], check=True)
+        say("Downloading the packages. This takes up to 10 minutes...")
         pip = [str(PYTHON), "-m", "pip", "install", "--disable-pip-version-check", "-q"]
         if subprocess.run([*pip, "-r", str(ROOT / "requirements.txt")]).returncode:
             raise Problem("The packages could not be installed. The lines above say why. Check the internet connection and run this again.")

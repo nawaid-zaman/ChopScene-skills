@@ -8,7 +8,7 @@
 <img src="https://img.shields.io/badge/Claude%20Code-plugin-F5A623?style=flat-square&labelColor=17171A" alt="Claude Code plugin">
 <img src="https://img.shields.io/badge/API%20keys-none-F5A623?style=flat-square&labelColor=17171A" alt="No API keys">
 <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-F5A623?style=flat-square&labelColor=17171A" alt="Windows 10 and 11">
-<img src="https://img.shields.io/badge/Python-3.12%2B-F5A623?style=flat-square&labelColor=17171A" alt="Python 3.12 or newer">
+<img src="https://img.shields.io/badge/Python-3.12%20to%203.14-F5A623?style=flat-square&labelColor=17171A" alt="Python 3.12 to 3.14">
 <a href="LICENSE"><img src="https://img.shields.io/badge/licence-MIT-F5A623?style=flat-square&labelColor=17171A" alt="MIT licence"></a>
 </p>
 
@@ -193,7 +193,7 @@ Only use videos you have the right to use.
 |---|---|
 | "Claude is not connected" or "ChopScene has stopped" | Open Claude Code in the same folder and say "continue chopping". Finished work is kept. |
 | `/chopscene` is not in the list | Start a new Claude Code session. After the install with two commands, use `/chopscene:chopscene`. |
-| Python is missing or too old | Install [Python](https://www.python.org/downloads/) 3.12 or newer and tick **Add python.exe to PATH**. Then open Claude Code again. |
+| "ChopScene needs Python 3.14", or Python is missing | Run `winget install Python.Python.3.14` in a terminal, then open Claude Code again. A newer Python can stay installed: ChopScene finds the right one. |
 | Claude finds no moments | Choose another clip length, or tell Claude in the note what the video is about. |
 | The video has no sound | ChopScene chooses by what is said, so it needs a video with speech. |
 | It is slow | Choose a smaller transcription model and **Standard** video quality. The first video also takes longer, because the speech model is downloaded. |
@@ -218,11 +218,17 @@ skills/chopscene/
 <a id="install"></a>
 <h3><img src="docs/images/title-install.svg" width="100%" alt="Install"></h3>
 
-**You need:** Windows 10 or 11, [Claude Code](https://claude.com/claude-code) (in the terminal or the Claude desktop app) with your Claude plan, [Python](https://www.python.org/downloads/) 3.12 or newer, and about 3 GB of free space.
+**You need:** Windows 10 or 11, [Claude Code](https://claude.com/claude-code) (in the terminal or the Claude desktop app) with your Claude plan, Python 3.14 (3.13 and 3.12 also work, 3.15 does not yet), and about 3 GB of free space.
 
 <img src="docs/images/install.svg" width="100%" alt="Installing the ChopScene skill with two commands">
 
-First get [Python](https://www.python.org/downloads/) 3.12 or newer and tick **Add python.exe to PATH**. Then choose one way.
+First get Python. Open a terminal (press the Windows key and type `terminal`) and run:
+
+```
+winget install Python.Python.3.14
+```
+
+Then open Claude Code, or open it again if it was running, and choose one way.
 
 **Two commands** in Claude Code, one after the other:
 

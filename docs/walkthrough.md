@@ -143,7 +143,7 @@ Click **Settings** at the bottom left.
 |---|---|
 | "Claude is not connected" or "ChopScene has stopped" | Open Claude Code in the same folder and say "continue chopping". Finished work is kept. |
 | `/chopscene` is not in the list | Start a new Claude Code session. After the install with two commands, use `/chopscene:chopscene`. |
-| Python is missing or too old | Install [Python](https://www.python.org/downloads/) 3.12 or newer and tick **Add python.exe to PATH**. Then open Claude Code again. |
+| "ChopScene needs Python 3.14", or Python is missing | Run `winget install Python.Python.3.14` in a terminal, then open Claude Code again. A newer Python can stay installed: ChopScene finds the right one. |
 | Claude finds no moments | Choose another clip length, or tell Claude in the note what the video is about. |
 | The video has no sound | ChopScene chooses by what is said, so it needs a video with speech. |
 | It is slow | Choose a smaller transcription model and **Standard** video quality. The first video also takes longer, because the speech model is downloaded. |

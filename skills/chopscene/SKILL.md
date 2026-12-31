@@ -15,7 +15,7 @@ Run it in the folder the person works in: the clips go into a `ChopScene` folder
 
 ## 1. Set up (first time only)
 
-Run `cs setup`. If something is missing it says what and how big. Tell the person and ask before running `cs setup --yes`; run that in the background, because it takes a few minutes.
+Run `cs setup`. If something is missing it says what and how big. Tell the person and ask before running `cs setup --yes`; run that in the background, because it takes up to 10 minutes. If it says that a fitting Python is missing, offer to run the command it names.
 
 ## 2. Offer the page first
 

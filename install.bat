@@ -5,7 +5,8 @@ set "TARGET=%USERPROFILE%\.claude\skills\chopscene"
 set "PY=python"
 %PY% -c "import sys; sys.exit(sys.version_info < (3, 12))" >nul 2>nul || set "PY=py -3"
 %PY% -c "import sys; sys.exit(sys.version_info < (3, 12))" >nul 2>nul || (
-  echo ChopScene needs Python 3.12 or newer. Get it from python.org, tick "Add Python to PATH", then run this again.
+  echo ChopScene needs Python 3.14. To get it, open a terminal and run: winget install Python.Python.3.14
+  echo Then run this again.
   pause & exit /b 1
 )
 echo Copying the ChopScene skill to %TARGET%
