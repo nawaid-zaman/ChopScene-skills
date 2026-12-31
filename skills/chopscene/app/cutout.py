@@ -251,7 +251,11 @@ def make(inputs: list[str], crop: str, dur: float, out: Path, *, w: int, h: int,
     low = np.clip((np.linspace(0, 1, h, dtype=np.float32) - 0.60) / 0.16, 0, 1)[:, None]
     top = np.clip(np.arange(h, dtype=np.float32) / (0.035 * h), 0, 1)[:, None] if soft_top else None
 
+    heads: list[float | None] = []                         # where the head begins in every picture, 0 = top, 1 = bottom
+
     def save(m: np.ndarray, i: int) -> None:
+        full = np.flatnonzero((m > 0.5).sum(axis=1) > 0.07 * w)
+        heads.append(float(full[0]) / h if len(full) and m.min() < 0.99 else None)
         # near the bottom the table, arms and cups under a person belong to them: no holes there
         m = np.maximum(m, np.maximum.accumulate(m, axis=0) * low)
         t = i / FPS
@@ -311,4 +315,4 @@ def make(inputs: list[str], crop: str, dur: float, out: Path, *, w: int, h: int,
             dec.stdout.close()
             if broken:
                 out.unlink(missing_ok=True)
-    return {"path": str(out), "light": float(np.mean(tr.light)) if tr.light else 110.0}
+    return {"path": str(out), "light": float(np.mean(tr.light)) if tr.light else 110.0, "heads": heads}

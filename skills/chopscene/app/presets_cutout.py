@@ -3,9 +3,11 @@
 The mask comes from cutout.py as the first extra input ([1:v]): a small grey video, white where the person is."""
 from __future__ import annotations
 
+import math
+
 from . import render as r
-from .presets import H, LOOPS, W, cover, covered, face, look, phrases, places, shade, simple
-from .presets_captions import fade, fit, key, pop, put, said, strong
+from .presets import H, LOOPS, W, _clean, cover, covered, face, look, phrases, places, shade, simple
+from .presets_captions import SMALL, fade, key, pop, put, row, said, strong
 from .presets_framed import still
 from .presets_moving import loop
 from .presets_titles import caps, wrap
@@ -13,14 +15,14 @@ from .presets_titles import caps, wrap
 SLOW = " No title. Takes longer, because the speaker is cut out."
 PRESETS = [
     {"id": "infront", "group": "Two videos", "name": "In Front", "tagline": "The speaker sits in front of flowing paper waves." + SLOW},
-    {"id": "behindspeaker", "group": "Wow", "name": "Behind the Speaker", "tagline": "The key word stands giant behind the speaker's head." + SLOW},
+    {"id": "behindspeaker", "group": "Wow", "name": "Word Collage", "tagline": "Every word, as a collage of big and small letters above the speaker." + SLOW},
     {"id": "popcutout", "group": "Wow", "name": "Pop Cutout", "tagline": "Black and white speaker with a white edge on loud colours." + SLOW},
     {"id": "neonoutline", "group": "Wow", "name": "Neon Outline", "tagline": "A glowing line follows the edge of the speaker." + SLOW},
-    {"id": "ghostwords", "group": "Wow", "name": "Ghost Words", "tagline": "Large soft words build up behind the speaker." + SLOW},
+    {"id": "ghostwords", "group": "Wow", "name": "Ghost Words", "tagline": "The subtitle builds up in large soft lines behind the speaker." + SLOW},
     {"id": "freezepaint", "group": "Wow", "name": "Freeze and Paint", "tagline": "On strong words the picture freezes and paint splashes in." + SLOW},
 ]
 NO_TITLE = {p["id"] for p in PRESETS}
-SHAPES = {"behindspeaker": (W, 1600), "ghostwords": (W, 1500)}
+SHAPES = {"behindspeaker": (W, 1440), "ghostwords": (W, 1440)}
 
 
 # --------------------------------------------------------------------------- #
@@ -88,17 +90,32 @@ def cap_height(f) -> float:
 WEAK = set("trying try going go goes get gets getting got make makes making kind one own way thing things something lot say says said know think want need put let come comes".split())
 
 
-def ghosts(words: list[dict], f, least: float, info: dict, every: bool = False) -> list[tuple[float, dict]]:
-    """The words that matter, with the moment each one comes: one per phrase (or `every` one that is not a filler word), at least
-    `least` seconds apart. None while a slide covers the place behind the speaker."""
-    out: list[tuple[float, dict]] = []
-    for p in phrases(words, f, 72, -0.03, width=900, lines=2, most=8):
-        flat = [w for ln in p["lines"] for w in ln]
-        for w in flat if every else [flat[key(flat)]]:
-            hidden = any(a - 0.3 <= w["s"] <= b + fo for a, b, _, fo in info.get("whole") or [])
-            if not hidden and strong(w) and w["w"].lower().strip("?!") not in WEAK and (not out or w["s"] - out[-1][0] >= least):
-                out.append((w["s"], w))
-    return out
+class Until:
+    """Letters that are gone at `last` at the latest."""
+    def __init__(self, ass, last: float) -> None:
+        self.ass, self.last = ass, last
+
+    def add(self, start: float, end: float, text: str, **more) -> None:
+        if start < self.last - 0.02:
+            self.ass.add(start, min(end, self.last), text, **more)
+
+
+def on_slides(words: list[dict], info: dict) -> tuple[list[list[dict]], list[tuple[float, list[dict]]]]:
+    """The words cut into runs between the slides, and for every slide that is shown whole its end and the words spoken
+    meanwhile: those cannot stand behind the speaker."""
+    spans, runs, last = info.get("whole") or [], [], None
+    hidden: list[list[dict]] = [[] for _ in spans]
+    for w in words:
+        slide = next((i for i, (a, b, _, fo) in enumerate(spans) if a - 0.15 <= w["s"] <= b + fo), None)
+        if slide is not None:
+            hidden[slide].append(w)
+            continue
+        part = sum(a <= w["s"] for a, _, _, _ in spans)
+        if part != last:
+            runs.append([])
+        runs[-1].append(w)
+        last = part
+    return runs, [(b + fo, ws) for (_, b, _, fo), ws in zip(spans, hidden) if ws]
 
 
 # --------------------------------------------------------------------------- #
@@ -121,24 +138,136 @@ def _infront(ass, words, title, dur, info, captions):
     return ";".join(g), [["-i", info["cutout"]["path"]], loop("waves", dur)]
 
 
+def head_top(info: dict, a: float, b: float, top: int, high: int, share: float = 0.1) -> float:
+    """How high on the screen the head reaches between two moments."""
+    seen = [x for x in (info["cutout"].get("heads") or [])[max(0, int(a * 30)):int(b * 30) + 1] if x is not None]
+    return top + (sorted(seen)[int(len(seen) * share)] if seen else 0.0) * high
+
+
+QUIET = SMALL | WEAK | set("because sometimes actually basically maybe probably just also really much more most been being some any every each about into over after before while still even".split())
+LOOSE = set("a an the my your his her its our their to of in on at by for from with and or but so i i'm you're they're we're it's he's she's is are was were am be not very if when that because as like how he she they we you used have has had do does did can will would could should who what where than then kind".split())
+
+
+def sheets(words: list[dict], more: float = 1.0) -> list[dict]:
+    """Cut the words into collages of words that belong together and stay on the screen together: about four to nine words,
+    or `more` times as many when the letters are smaller."""
+    ws: list[dict] = []
+    for w in words:
+        if ws and w["w"][:1] == "-" and len(w["w"]) > 1:                    # "Kissinger", "-like" is one word
+            ws[-1] = {**ws[-1], "w": ws[-1]["w"] + _clean(w["w"]), "e": w["e"], "end": w["w"][-1:]}
+        else:
+            ws.append({"w": _clean(w["w"]), "s": w["s"], "e": w["e"], "end": w["w"][-1:]})
+    best: list[tuple[float, int]] = [(0.0, 0)]
+    for z in range(1, len(ws) + 1):
+        tries = []
+        for a in range(max(0, z - round(11 * more)), z):
+            part, cost = ws[a:z], 0.5
+            n, long, letters = len(part), part[-1]["e"] - part[0]["s"], len(said(part))
+            cost += 0.09 * max(0, 5 * more - n) ** 2 + 0.25 * max(0, n - 9 * more) ** 2 + 0.07 * max(0, letters - 44 * more) + 0.4 * max(0.0, long - 4.5 * more) + 0.9 * max(0.0, 2.4 - long)
+            for x, y in zip(part, part[1:]):                                # a break that was not made
+                cost += (4.5 if x["end"] in ".!?\u061f\u2026" else 0.25 if x["end"] in ",;:" else 0) + 1.5 * max(0.0, y["s"] - x["e"] - 0.45) + (2.5 if x["end"] in "?\u061f" or y["s"] - x["e"] > 0.7 else 0)
+            if z < len(ws) and part[-1]["end"] not in ".!?\u061f\u2026,;:" and ws[z]["s"] - part[-1]["e"] < 0.45:
+                cost += 0.35 + (0.9 if part[-1]["w"].lower() in LOOSE else 0) - (0.25 if ws[z]["w"].lower() in LOOSE else 0)
+            tries.append((best[a][0] + cost, a))
+        best.append(min(tries))
+    cuts, z = [], len(ws)
+    while z:
+        cuts.append((best[z][1], z))
+        z = best[z][1]
+    return [{"s": ws[a]["s"], "e": ws[z - 1]["e"], "words": ws[a:z]} for a, z in reversed(cuts)]
+
+
+def collage(ws: list[dict], big, thin, wide: float, high: float) -> tuple[list[tuple], float]:
+    """Words of different sizes that fill a block `wide` across and at most `high` tall, read line by line: the words that
+    carry the meaning in heavy capitals, the small ones between them in flowing letters.
+    Gives (word, heavy, x of its middle, foot of the letters, size, stretch) with 0, 0 at the top middle, and the height."""
+    cap, tall, drop, gap = cap_height(big), 0.72, 0.24, 17
+    loud = [w["w"].lower().replace("\u2019", "'").strip("?!") not in QUIET for w in ws]
+    if not any(loud):
+        loud[key(ws)] = True
+    if all(loud) and len(ws) > 2:
+        loud[min(range(len(ws)), key=lambda i: len(ws[i]["w"]))] = False
+    text = [w["w"].upper() if x else w["w"] for w, x in zip(ws, loud)]
+    each = [big.width(t, 1 / cap) if x else thin.width(t, 1, -0.02) for t, x in zip(text, loud)]     # at a height (heavy) or size (flowing) of 1
+
+    def line(a: int, z: int) -> tuple[float, float, float, float, float]:
+        """The best way to draw one line: (cost, height, height of the capitals, size of the flowing letters, stretch)"""
+        heavy, light = sum(each[i] for i in range(a, z) if loud[i]), sum(each[i] for i in range(a, z) if not loud[i])
+        swing = any(c in "fgjpqy" for i in range(a, z) if not loud[i] for c in text[i])
+        gaps, tries = 27.0 * (z - a - 1), []
+        for k in (0.62, 0.75, 0.9, 1.05, 1.2) if heavy and light else (1.0,):
+            for st in (0.85, 1.0, 1.15, 1.35) if heavy else (1.0,):
+                h = min(185.0 if heavy else 135.0, (wide - gaps) / (heavy * st + light * k))
+                size = h * k
+                tight = max(0.0, (tall + (drop if swing else 0)) * size - h) if heavy else 0.0
+                cost = 1.1 * abs(math.log(h / (150 if heavy else 120))) ** 1.5 + 0.5 * abs(math.log(st)) + tight / 60
+                cost += 5 * max(0.0, math.log(h / 160)) if heavy else 0
+                cost += 3 * max(0.0, math.log(84 / size)) if light else 0
+                cost += 4 * max(0.0, math.log(size / 128)) if light and heavy else 0           # a small word stays small
+                cost += 2.5 * max(0.0, math.log(95 / h)) if heavy else 0.12
+                cost += 2.2 * max(0.0, 1 - (h * (heavy * st + light * k) + gaps) / wide)          # it does not fill the line
+                tries.append((cost, h if heavy else (tall + (drop if swing else 0)) * h, h, size, st))
+        return min(tries)
+
+    n, found = len(ws), []
+    done = {(a, z): line(a, z) for a in range(n) for z in range(a + 1, n + 1)}
+    for bits in range(1 << (n - 1)):
+        cuts = [0, *[i + 1 for i in range(n - 1) if bits >> i & 1], n]
+        if len(cuts) > 7:
+            continue
+        rows = [done[c] for c in zip(cuts, cuts[1:])]
+        block = sum(x[1] for x in rows) + gap * (len(rows) - 1)
+        cost = sum(x[0] for x in rows) / len(rows) + 4 * max(0.0, block / high - 1) + 0.8 * max(0.0, 0.72 - block / high)
+        cost += 0.15 * sum(abs(math.log(x[1] / y[1])) < 0.12 for x, y in zip(rows, rows[1:]))    # two lines of the same height look dull
+        found.append((cost, cuts, rows, block))
+    _, cuts, rows, block = min(found, key=lambda x: x[0])
+    small, y, out = min(1.0, high / block), 0.0, []
+    for a, z, (_, h, caps_, size, st) in zip(cuts, cuts[1:], rows):
+        heavy = any(loud[a:z])
+        wides = [each[i] * (caps_ * st if loud[i] else size) for i in range(a, z)]
+        room = (wide - sum(wides)) / max(1, z - a - 1)
+        room = room if z - a > 1 and room < 70 else 27.0
+        x = -(sum(wides) + room * (z - a - 1)) / 2
+        swing = any(c in "fgjpqy" for i in range(a, z) if not loud[i] for c in text[i])
+        ink = (tall + (drop if swing else 0)) * size
+        for i, w in zip(range(a, z), wides):
+            foot = y + h if loud[i] else y + (max(0.0, h - ink) / 2 if heavy else 0) + tall * size
+            out.append(({**ws[i], "w": text[i]}, loud[i], (x + w / 2) * small, foot * small, (caps_ / cap if loud[i] else size) * small, st if loud[i] else 1.0))
+            x += w + room
+        y += h + gap
+    return out, block * small
+
+
+COLLAGE, ACROSS = 0.60 / 0.85, 784          # the size of the letters, and how wide the block is: smaller letters, more words in a line
+
+
 def _behindspeaker(ass, words, title, dur, info, captions):
-    f, big, high = face("Inter-Bold"), face("Anton-Regular"), 1600
+    """The whole subtitle as a collage of big and small words in the dark above the speaker, and behind them where they reach."""
+    big, thin, f, high = face("Anton-Regular"), face("PlayfairDisplay-SemiBoldItalic"), face("Inter-Bold"), 1440
     top = H - high
-    if words and covered(big, words):
-        found, cap = ghosts(words, f, 0.8, info, True), cap_height(big)
-        back = ass.mask(H)
-        for i, (t, w) in enumerate(found):
-            what, until = w["w"].upper().strip("?!"), min(found[i + 1][0] if i + 1 < len(found) else dur, gone(t, info, dur))
-            px = min(900, 1000 / big.width(what, 1))
-            tall = min(2.4, 400 / (px * cap))
-            middle = 330 + ((big.up + big.down) / 2 - big.up + cap / 2) * px * tall
-            put(back, t, until, 540, middle, look(big, px, 0, "F3FF4A", extra=f"\\fscy{100 * tall:.1f}" + fade(70)), what, move=(0, 220, 260))
-    if captions and words:
-        simple(ass, words, 1470, 72) if not covered(f, words) else caps(ass, words, f, 72, -0.04, 1470, lines=2, wait=0.42, glow=(12, 0.85, 3))
-    g = [r.SRC, *r._picture(info, cover(info, W, high), W, high, 160, 1040 if captions else high - 120, "pic"), f"[pic]{light(info)},split[p1][p2]",
+    if captions and words and not (covered(big, words) and covered(thin, words) and covered(f, words)):
+        simple(ass, words, 1470, 72)
+    elif captions and words:
+        back, (runs, hidden) = ass.mask(H), on_slides(words, info)
+        for last, ws in hidden:
+            caps(Until(ass, last), ws, f, 72, -0.04, 1470, lines=2, wait=0.42, glow=(12, 0.85, 3))
+        for run in runs:
+            ps = sheets(run, ACROSS / COLLAGE / 833)
+            for n, p in enumerate(ps):
+                after = ps[n + 1]["s"] if n + 1 < len(ps) else gone(p["s"], info, dur)
+                until = after if after - p["e"] < 1.6 else p["e"] + 1.2       # stays until the next words come
+                head = min(640.0, max(420.0, head_top(info, p["s"], until, top, high, 0.35)))
+                spots, block = collage(p["words"], big, thin, ACROSS / COLLAGE, min(500.0, (head - 100) / COLLAGE))
+                start = max(100, 100 + (head - 100 - block * COLLAGE) / 2)   # in the middle between the head and the strip at the top that apps cover
+                for w, loud, x, foot, px, st in spots:
+                    x, foot, px = x * COLLAGE, foot * COLLAGE, px * COLLAGE
+                    g, up = (big, big.up) if loud else (thin, thin.up)
+                    y = start + foot + ((g.up + g.down) / 2 - up) * px
+                    tags = look(g, px, 0 if loud else -0.02, "F3FF4A" if loud else "FFFFFF", extra=f"\\fscx{100 * st:.1f}" + fade(120)) + "\\fad(0,90)"
+                    put(back, w["s"], until, 540 + x, y, tags, w["w"], move=(0, 26, 160))
+    g = [r.SRC, *r._picture(info, cover(info, W, high), W, high, 160, 880 if captions else high - 120, "pic"), f"[pic]{light(info)},split[p1][p2]",
          f"[p1]pad={W}:{H}:0:{top}:0x050505[b0]", f"color=c=black:s=2x160:r=30:d=0.03,format=rgba,geq=r=5:g=5:b=5:a='255*(1-Y/159)',scale={W}:160:flags=neighbor,format=yuva420p[top]",
-         f"[b0][top]overlay=0:{top - 1}[b1]", f"[b1]{'[MASK]' if ass.second else 'null'}[b2]", mask(1), f"[m0]{solid(W, high)}[m]", "[p2][m]alphamerge[man]", f"[b2][man]overlay=0:{top}:shortest=1[b3]",
-         shade(0.6, 0.75, "b3", "base")]
+         f"[b0][top]overlay=0:{top - 1}[b1]", f"[b1]{'[MASK]' if ass.second else 'null'}[b2]", mask(1), f"[m0]{solid(W, high)}[m]", "[p2][m]alphamerge[man]", f"[b2][man]overlay=0:{top}:shortest=1[base]"]
     return ";".join(g), [["-i", info["cutout"]["path"]]]
 
 
@@ -195,28 +324,55 @@ def _neonoutline(ass, words, title, dur, info, captions):
 
 
 def _ghostwords(ass, words, title, dur, info, captions):
-    f, small, high = face("InterTight-ExtraBold"), face("InterTight-Bold"), 1500
+    """The whole subtitle in large soft lines behind the speaker: the line being spoken is bright, the two before it fade."""
+    f, small, high, line, space = face("InterTight-ExtraBold"), face("InterTight-Bold"), 1440, 111, -0.055
     top = H - high
-    if words and covered(f, words):
-        back, found = ass.mask(H), ghosts(words, small, 0.4, info, True)
-        look_at = [(690, 0.0, 0), (525, 0.97, 0), (360, 0.62, 3), (195, 0.3, 7), (50, 0.0, 10)]          # height, how visible, how soft
-        for i, (t, w) in enumerate(found):
-            what = w["w"].lower().strip("?!")
-            px = fit(f, what, 190, 960, -0.06)
-            last = gone(t, info, dur)
-            ends = [min(x, last) for x, _ in found[i + 1:i + 5]] + [last] * 4
-            for d in range(4):
-                (y0, a0, b0), (y1, a1, b1) = look_at[d:d + 2]
-                tags = look(f, px, -0.06, "FFFFFF", a0, f"\\blur{b0}\\t(0,300,0.5,\\1a&H{round(255 * (1 - a1)):02X}&\\blur{b1})")
-                start = t if d == 0 else ends[d - 1]
-                put(back, start, ends[d] if d < 3 else min(ends[3], start + 0.3), 540, y1, tags, what, move=(0, y0 - y1, 300))
-    if captions and words:
-        simple(ass, words, 1470, 72) if not covered(small, words) else caps(ass, words, small, 74, -0.035, 1470, glow=(12, 0.6, 2))
-    g = [r.SRC, *r._picture(info, cover(info, W, high), W, high, 100, 980 if captions else high - 120, "pic"), f"[pic]{light(info, 1.08)},colorbalance=rm=0.05:bm=-0.05[lit]",
+    if captions and words and not covered(f, words):
+        simple(ass, words, 1470, 72)
+    elif captions and words:
+        back, cap, (runs, hidden) = ass.mask(H), cap_height(f), on_slides(words, info)
+        for last, ws in hidden:
+            caps(Until(ass, last), ws, small, 74, -0.035, 1470, glow=(12, 0.6, 2))
+        for run in runs:
+            ps = phrases(run, f, 111, space, width=1000, most=4)
+            last = gone(run[0]["s"], info, dur)
+            def foot(p):
+                return head_top(info, p["s"], p["until"], top, high) + 0.34 * cap * p["px"]
+            feet = [foot(p) for p in ps]
+            # the lines move up just before the next one begins, so that they never lie on top of each other
+            turn = [max(q["s"] - 0.2, o["lines"][0][-1]["s"] + 0.06) if o else q["s"] for o, q in zip([None, *ps], ps)]
+            shown = [(1.0, 0.0), (0.5, 2.0), (0.22, 5.0)]                     # how visible and how soft a line is, by age
+            for i, p in enumerate(ps):
+                px = p["px"]
+                off = ((f.up + f.down) / 2 - f.up + cap / 2) * px - cap * px
+                for w, x in row(p["lines"][0], f, px, space):
+                    for age in range(3):
+                        if i + age >= len(ps):
+                            break
+                        q = ps[i + age]
+                        a = w["s"] if age == 0 else turn[i + age]
+                        b = turn[i + age + 1] if i + age + 1 < len(ps) else min(last, q["until"])
+                        b = min(b, last)
+                        if age == 0 and b - p["e"] > 1.6:
+                            b = p["e"] + 1.6
+                        y = feet[i + age] + off - age * line
+                        if y < 60:
+                            break
+                        alpha, blur = shown[age]
+                        if age == 0:
+                            tags, move = fade(110), (0, 26, 160)
+                        else:
+                            was_alpha, was_blur = shown[age - 1]
+                            tags = f"\\1a&H{round(255 * (1 - was_alpha)):02X}&\\blur{was_blur}\\t(0,200,0.6,\\1a&H{round(255 * (1 - alpha)):02X}&\\blur{blur})"
+                            move = (0, feet[i + age - 1] + off - (age - 1) * line - y, 200)
+                        if age == 0:
+                            put(back, a, b, x, y + 5, look(f, px, space, "6A3208", extra="\\blur16" + fade(110, 0.55)), w["w"], 1, move=move)
+                        put(back, a, b, x, y, look(f, px, space, extra=tags), w["w"], 3, move=move)
+    g = [r.SRC, *r._picture(info, cover(info, W, high), W, high, 100, 880 if captions else high - 120, "pic"), f"[pic]{light(info, 1.08)},colorbalance=rm=0.05:bm=-0.05[lit]",
          mask(2), f"[m0]{solid(W, high)}[m]", f"[m1]{soft(36, 0.4).replace(f'scale={W}:{H}', f'scale={W}:{high}')}[s]", "[lit][m]alphamerge[man]",
          f"color=c=0x5A2806:s={W}x{high}:r=30:d={dur + 1:.2f},format=yuv420p[ink]", "[ink][s]alphamerge[dim]",
          f"[2:v]setsar=1,format=yuv420p,loop=loop=-1:size=1,setpts=N/30/TB,trim=duration={dur + 1:.2f}[b0]", f"[b0]{'[MASK]' if ass.second else 'null'}[b1]",
-         f"[b1][dim]overlay=0:{top}:shortest=1[b2]", f"[b2][man]overlay=0:{top}:shortest=1[b3]", shade(0.6, 0.62, "b3", "base", "70,28,4")]
+         f"[b1][dim]overlay=0:{top}:shortest=1[b2]", f"[b2][man]overlay=0:{top}:shortest=1[base]"]
     return ";".join(g), [["-i", info["cutout"]["path"]], still("ghostwords")]
 
 

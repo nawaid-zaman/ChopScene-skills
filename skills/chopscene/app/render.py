@@ -442,6 +442,8 @@ CROPPING |= set(presets.BUILDERS)
 NO_TITLE = {"creator"} | presets.NO_TITLE              # designs that never show a title
 SHAPES = {"signature": (940, 940), **presets.SHAPES}   # how big the picture is in a design that does not fill 1080x1920 with it
 FORMATS = [{"group": "Classic", "title": f["id"] not in NO_TITLE, **f} for f in FORMATS + presets.PRESETS]
+for _f in FORMATS:                         # 1, 2, 3 … for the featured designs, 0 for the others
+    _f["featured"] = presets.FEATURED.index(_f["id"]) + 1 if _f["id"] in presets.FEATURED else 0
 
 # --------------------------------------------------------------------------- #
 # rendering

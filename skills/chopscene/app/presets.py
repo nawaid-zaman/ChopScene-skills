@@ -22,6 +22,8 @@ FONTS = ROOT / "fonts"
 LOOPS = ROOT / "loops"            # soothing videos that repeat without a visible seam
 W, H = 1080, 1920
 
+# the best ones, in this order: the picker shows them first, in a group of their own; they also stay in their own group
+FEATURED = ["creator", "behindspeaker", "ghostwords", "quietluxe", "diagonalcut", "hookbanner", "popcutout", "liquidchrome", "magazinecover"]
 PRESETS = [
     {"id": "highlighter", "name": "Highlighter", "group": "Captions",
      "tagline": "A yellow marker runs over each word as it is spoken. No title."},

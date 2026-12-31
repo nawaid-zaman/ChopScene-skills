@@ -66,12 +66,14 @@ function toggleFavourite(id) {
 /* the first six designs have a drawn picture, the others a small image */
 const DRAWN = ['creator', 'fullbleed', 'blurframe', 'cinema', 'aurora', 'signature'];
 const designPicture = id => DRAWN.includes(id) ? preview(id) : `<img src="/static/designs/${id}.webp" alt="" loading="lazy">`;
-/* The designs in groups: a row of groups, and `draw(designs)` for the ones in the chosen group. */
+/* The designs in groups: a row of groups, and `draw(designs)` for the ones in the chosen group.
+   The featured ones come first and are in their own group as well. */
 function designGroups(current, draw) {
   const bar = h('div', { class: 'chips groups' });
-  let open = formatOf(current).group;
+  const featured = S.cfg.formats.filter(f => f.featured).sort((a, b) => a.featured - b.featured);
+  let open = featured.includes(formatOf(current)) ? 'Featured' : formatOf(current).group;
   const paint = () => {
-    const fav = favourites(), has = {};
+    const fav = favourites(), has = featured.length ? { Featured: featured } : {};
     for (const f of S.cfg.formats) (has[f.group] = has[f.group] || []).push(f);
     if (fav.length) has.Favourites = S.cfg.formats.filter(f => fav.includes(f.id));
     if (!has[open]) open = formatOf(current).group;
