@@ -30,7 +30,7 @@ So you sit down to cut it into shorts. You listen to it all again and note the t
 
 **With ChopScene, you don't.** Your computer listens and writes down every word. Claude reads the text, picks the moments that make sense on their own and gives each one a title.
 
-<img src="docs/images/how-it-works.svg" width="100%" alt="The steps from a long video to finished clips, with Claude">
+<img src="docs/images/how-it-works.svg" width="100%" alt="Paste a YouTube link or add your own video, and get finished clips, with Claude">
 
 <a id="you-decide-before-any-clip-is-made"></a>
 <h3><img src="docs/images/title-you-decide-before-any-clip-is-made.svg" width="100%" alt="You decide before any clip is made"></h3>
@@ -150,7 +150,7 @@ Not sure which one suits you? The Edit panel shows **your own clip** in each des
 1. **Open Claude Code** in the folder where you want your clips.
 2. **Type `/chopscene`** or say "chop this video". After the install with two commands it is `/chopscene:chopscene`.
 3. **Choose the page or the chat.** Claude asks you.
-4. **Add a video**, choose a design and click **Chop**.
+4. **Paste a YouTube link** or add your own video, choose a design and click **Chop**.
 5. **Approve the moments** and click the button that makes the clips.
 6. Click **Edit** to trim a clip, change its title or design, or write the post text.
 7. **Find your clips** in the folder `ChopScene`, and click **I'm done**.
