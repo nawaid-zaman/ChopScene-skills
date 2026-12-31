@@ -1,8 +1,8 @@
 <p align="center"><img src="docs/images/banner.svg" width="100%" alt="ChopScene skill for Claude Code. One long video turns into short vertical clips with captions."></p>
 
-<h3 align="center">You recorded a whole hour. ChopScene finds the minutes worth sharing, cuts them out and gets them ready to post.</h3>
+<h3 align="center">Your best minute is lost in an hour of video. ChopScene finds it, stays on the speaker and gets it ready to post.</h3>
 
-<p align="center"><a href="#install"><img src="docs/images/nav-install.svg" width="19.9%" alt="Install"></a><a href="#nobody-stops-for-a-plain-clip"><img src="docs/images/nav-designs.svg" width="19.9%" alt="Designs"></a><a href="#the-best-minute-is-hidden"><img src="docs/images/nav-solutions.svg" width="19.9%" alt="Solutions"></a><a href="#walkthrough"><img src="docs/images/nav-walkthrough.svg" width="19.9%" alt="Walkthrough"></a><a href="#questions"><img src="docs/images/nav-questions.svg" width="19.9%" alt="Questions"></a></p>
+<p align="center"><a href="#install"><img src="docs/images/nav-install.svg" width="19.9%" alt="Install"></a><a href="#made-to-stop-the-scroll"><img src="docs/images/nav-designs.svg" width="19.9%" alt="Designs"></a><a href="#always-on-the-speaker"><img src="docs/images/nav-solutions.svg" width="19.9%" alt="Solutions"></a><a href="#walkthrough"><img src="docs/images/nav-walkthrough.svg" width="19.9%" alt="Walkthrough"></a><a href="#questions"><img src="docs/images/nav-questions.svg" width="19.9%" alt="Questions"></a></p>
 
 <p align="center">
 <img src="https://img.shields.io/badge/Claude%20Code-plugin-F5A623?style=flat-square&labelColor=17171A" alt="Claude Code plugin">
@@ -12,54 +12,36 @@
 <a href="LICENSE"><img src="https://img.shields.io/badge/licence-MIT-F5A623?style=flat-square&labelColor=17171A" alt="MIT licence"></a>
 </p>
 
-**You need:** Windows 10 or 11, [Claude Code](https://claude.com/claude-code) (in the terminal or the Claude desktop app) with your Claude plan, [Python](https://www.python.org/downloads/) 3.12 or newer, and about 3 GB of free space.
-
-<a id="why-chopscene"></a>
-<h3><img src="docs/images/title-why-chopscene.svg" width="100%" alt="Why ChopScene"></h3>
-
-The conversation was great. It is also an hour long, and the best minute is somewhere in the middle. Most people will never get that far.
-
-So you sit down to cut it into shorts. You listen to it all again and note the times. You crop the wide picture until it fits a phone. You type the captions, think of a title, and then of something to write next to it. By the third clip the evening is gone, and the next episode is already waiting.
-
-**ChopScene takes that evening off your hands.** You give it the long video, right inside Claude Code. It gives you short vertical clips with titles and captions, ready for TikTok, Reels and Shorts. You only decide which ones to post.
-
-<a id="the-best-minute-is-hidden"></a>
-<h3><img src="docs/images/title-the-best-minute-is-hidden.svg" width="100%" alt="The best minute is hidden"></h3>
-
-**The problem:** to find the good parts, somebody has to sit through the whole hour.
-
-**With ChopScene, you don't.** Your computer listens and writes down every word. Claude reads the text, picks the moments that make sense on their own and gives each one a title.
 
 <img src="docs/images/how-it-works.svg" width="100%" alt="Paste a YouTube link or add your own video, and get finished clips, with Claude">
 
-<a id="you-decide-before-any-clip-is-made"></a>
-<h3><img src="docs/images/title-you-decide-before-any-clip-is-made.svg" width="100%" alt="You decide before any clip is made"></h3>
+<a id="always-on-the-speaker"></a>
+<h3><img src="docs/images/title-always-on-the-speaker.svg" width="100%" alt="Always on the speaker"></h3>
 
-**The problem:** ChopScene cannot know which sentence you would rather not see online.
+Two people talk, and a phone screen is narrow. ChopScene follows whoever is speaking. Slides are shown whole.
 
-**So nothing is made without your OK.** Play the moments Claude picked. Untick, rename or change them, or ask for others, for example "funnier moments".
+<img src="docs/images/speaker.svg" width="100%" alt="A fixed crop loses the speaker. ChopScene finds the face of the person who is talking, stays on it and moves to the other person when they talk">
+
+<a id="only-the-good-minutes"></a>
+<h3><img src="docs/images/title-only-the-good-minutes.svg" width="100%" alt="Only the good minutes"></h3>
+
+Nobody wants to listen to the whole hour again. Claude reads every word for you, and passes over intros and sponsors.
+
+<img src="docs/images/find.svg" width="100%" alt="ChopScene goes through one hour of video, leaves out the intro, the sponsor and the goodbye, and lifts out the three best moments with a title">
+
+<a id="nothing-is-made-without-your-ok"></a>
+<h3><img src="docs/images/title-nothing-is-made-without-your-ok.svg" width="100%" alt="Nothing is made without your OK"></h3>
+
+Some sentences should not go online. Play the moments Claude picked, untick or rename them, or ask for "funnier moments".
 
 <img src="docs/images/approve.webp" width="100%" alt="Recording: moments picked by Claude are played, one is unticked, a title is changed and the clips are made">
 
-<a id="a-wide-video-does-not-fit-a-phone"></a>
-<h3><img src="docs/images/title-a-wide-video-does-not-fit-a-phone.svg" width="100%" alt="A wide video does not fit a phone"></h3>
+<a id="made-to-stop-the-scroll"></a>
+<h3><img src="docs/images/title-made-to-stop-the-scroll.svg" width="100%" alt="Made to stop the scroll"></h3>
 
-**The problem:** crop a wide video for a phone, and the person who is talking is suddenly outside the picture.
-
-**ChopScene keeps the speaker in view.** When somebody else talks, the picture moves to them. When a slide fills the screen, it is shown whole, and then the picture goes back to the speaker.
-
-<img src="docs/images/before-after.svg" width="100%" alt="Before: a wide video of two speakers. After: a tall clip that follows the person who is talking, with captions.">
-
-<a id="nobody-stops-for-a-plain-clip"></a>
-<h3><img src="docs/images/title-nobody-stops-for-a-plain-clip.svg" width="100%" alt="Nobody stops for a plain clip"></h3>
-
-**The problem:** many people scroll with the sound off, and a plain talking head gives them no reason to stop.
-
-**ChopScene puts the words on the screen as they are spoken**, in the look you choose. There are 79 designs. Start with the nine in **Featured**:
+Many people watch without sound. Your words appear as they are spoken, in one of **79 designs**.
 
 <img src="docs/images/featured.webp" width="100%" alt="The same clip in the nine featured designs: Creator Pop, Word Collage, Ghost Words, Quiet Luxe, Diagonal Cut, Hook Banner, Pop Cutout, Liquid Chrome and Magazine Cover">
-
-Not sure which one suits you? The Edit panel shows **your own clip** in each design before you choose. You can change it later, for one clip or for all.
 
 <details>
 <summary><b>See all 79 designs</b></summary>
@@ -76,62 +58,41 @@ Not sure which one suits you? The Edit panel shows **your own clip** in each des
 | **Framed** | 20 | the video inside a scene: a newspaper, an instant photo, an old computer |
 </details>
 
-<a id="the-clip-is-ready-the-post-is-not"></a>
-<h3><img src="docs/images/title-the-clip-is-ready-the-post-is-not.svg" width="100%" alt="The clip is ready, the post is not"></h3>
 
-**The problem:** the clip is finished, and now you are staring at an empty text field.
+<a id="post-text-ready-to-paste"></a>
+<h3><img src="docs/images/title-post-text-ready-to-paste.svg" width="100%" alt="Post text, ready to paste"></h3>
 
-**Click Write post text.** Claude writes a caption and hashtags that fit the clip. Change what you like, click **Copy** and post.
+The clip is done, and the text field is still empty? One click writes the caption and the hashtags.
 
 <img src="docs/images/post-text.svg" width="100%" alt="Claude writes a caption and hashtags for a clip, ready to copy">
 
-<a id="almost-right-is-not-good-enough"></a>
-<h3><img src="docs/images/title-almost-right-is-not-good-enough.svg" width="100%" alt="Almost right is not good enough"></h3>
+<a id="change-it-dont-start-again"></a>
+<h3><img src="docs/images/title-change-it-dont-start-again.svg" width="100%" alt="Change it, don't start again"></h3>
 
-**The problem:** the clip is good, but it starts two seconds too early and the title is not quite yours.
-
-**Claude looks at every finished clip first and corrects a bad one once. The rest is up to you.** Trim it, change the title, pick another design or move the picture. ChopScene makes only that clip again.
+Claude checks every finished clip first. Still not quite right? Fix the time, the title, the design or the picture. Only that clip is made again.
 
 <img src="docs/images/edit.webp" width="100%" alt="Recording of the Edit panel: a clip is made one second longer and gets another design">
 
-<a id="no-new-app-to-learn"></a>
-<h3><img src="docs/images/title-no-new-app-to-learn.svg" width="100%" alt="No new app to learn"></h3>
+<a id="just-talk-to-claude"></a>
+<h3><img src="docs/images/title-just-talk-to-claude.svg" width="100%" alt="Just talk to Claude"></h3>
 
-**The problem:** one more program, one more page full of buttons.
-
-**If you like, just talk to Claude.** The page is there when you want it, but the chat is enough:
-
-- "Chop this video: C:\Videos\podcast.mp4", or a YouTube link instead of the file
-- "Use the Cinema design and make short clips"
-- "Keep 1 and 3, and find something funnier"
-- "Write the post text for clip 2"
+No new app to learn. Say "chop this video", then "keep 1 and 3", or "write the post text for clip 2". There is also a page with buttons, if you prefer.
 
 <img src="docs/images/chat.svg" width="100%" alt="A chat in Claude Code: the user asks for clips and Claude makes them">
 
-<a id="your-recording-stays-yours"></a>
-<h3><img src="docs/images/title-your-recording-stays-yours.svg" width="100%" alt="Your recording stays yours"></h3>
+<a id="your-video-stays-with-you"></a>
+<h3><img src="docs/images/title-your-video-stays-with-you.svg" width="100%" alt="Your video stays with you"></h3>
 
-**The problem:** you do not want to upload an unpublished interview to a website you hardly know, or pay for one more subscription.
+ChopScene runs on your own computer. There is no API key to buy: Claude works inside the plan you already have.
 
-**The video stays on your computer, and there is no API key to buy.** Claude works inside the Claude plan you already have. It reads the text of what is said and sees small pictures of the finished clips.
+<img src="docs/images/stays.svg" width="100%" alt="Your video stays on your own computer. Claude gets the text of what is said and small pictures of the finished clips. No API key">
 
-<a id="the-little-things-that-eat-your-evening"></a>
-<h3><img src="docs/images/title-the-little-things-that-eat-your-evening.svg" width="100%" alt="The little things that eat your evening"></h3>
+<a id="and-the-little-things"></a>
+<h3><img src="docs/images/title-and-the-little-things.svg" width="100%" alt="And the little things"></h3>
 
-| You know this | ChopScene |
-|---|---|
-| The video is on YouTube, not on your computer | Paste the link and choose the quality. |
-| You do not know if it takes ten minutes or three hours | You see an estimate for your own computer before it starts. |
-| Your laptop is not the strongest | It does less at once on a small computer and more on a strong one. |
-| You have to stop halfway | Close it and carry on later. Finished work is kept. |
-| YouTube or your video editor wants the subtitles as a file | Download them with one click. |
-| People should see whose clip it is | Add your logo and your own closing video. |
-
-**One recording is too quiet, the next one too loud?** All clips come out at the same level.
+<img src="docs/images/extras.svg" width="100%" alt="Nine small helps: no ChopScene watermark, clips from 20 seconds to 5 minutes, add your own moment, captions can be heard again, subtitle file, your logo and ending, a time estimate, stop and carry on later, and a raw cut for your own editor">
 
 <img src="docs/images/even-sound.svg" width="100%" alt="Quiet and loud recordings are brought to the same level">
-
-**The only copy you have is blocky?** The optional AI upscale makes the edges cleaner in videos of 360p or 480p. It does not invent new detail.
 
 <img src="docs/images/ai-upscale.svg" width="100%" alt="A blocky, low-quality picture before, and the same picture with cleaner edges after">
 
@@ -257,6 +218,8 @@ skills/chopscene/
 <a id="install"></a>
 <h3><img src="docs/images/title-install.svg" width="100%" alt="Install"></h3>
 
+**You need:** Windows 10 or 11, [Claude Code](https://claude.com/claude-code) (in the terminal or the Claude desktop app) with your Claude plan, [Python](https://www.python.org/downloads/) 3.12 or newer, and about 3 GB of free space.
+
 <img src="docs/images/install.svg" width="100%" alt="Installing the ChopScene skill with two commands">
 
 First get [Python](https://www.python.org/downloads/) 3.12 or newer and tick **Add python.exe to PATH**. Then choose one way.
@@ -289,6 +252,7 @@ Next: **[the walkthrough](docs/walkthrough.md)**.
 - **Update:** ask Claude to update the skill, use `/plugin marketplace update chopscene-skills`, or download it again and run `install.bat`.
 - **Remove:** `/plugin uninstall chopscene@chopscene-skills`, or delete the folder `.claude\skills\chopscene` in your user folder. To free the space of its packages too, delete the folder `.chopscene` in your user folder. Your clips are not touched.
 </details>
+
 
 <a id="licence-and-credits"></a>
 <h3><img src="docs/images/title-licence-and-credits.svg" width="100%" alt="Licence and credits"></h3>
